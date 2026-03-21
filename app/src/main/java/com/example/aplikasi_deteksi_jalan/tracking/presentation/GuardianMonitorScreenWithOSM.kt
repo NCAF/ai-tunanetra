@@ -30,6 +30,7 @@ import com.example.aplikasi_deteksi_jalan.tracking.data.models.UserLocation
 import com.example.aplikasi_deteksi_jalan.tracking.data.repository.GuardianRepository
 import com.example.aplikasi_deteksi_jalan.tracking.data.repository.LocationRepository
 import com.example.aplikasi_deteksi_jalan.tracking.manager.TrackingPreferences
+import com.example.aplikasi_deteksi_jalan.ui.theme.*
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
@@ -226,7 +227,7 @@ fun GuardianMonitorScreenWithOSM(
                             Text(
                                 "Guardian Dashboard",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f)
+                                color = YellowPrimary.copy(alpha = 0.7f)
                             )
                         }
                     },
@@ -237,15 +238,18 @@ fun GuardianMonitorScreenWithOSM(
                                 .padding(end = 8.dp)
                                 .height(36.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.onPrimary,
-                                contentColor = MaterialTheme.colorScheme.primary
+                                containerColor = YellowSecondary,
+                                contentColor = DarkPrimary
                             )
                         ) {
                             Text("Logout", style = MaterialTheme.typography.labelMedium)
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.primary
+                        containerColor = DarkPrimary,
+                        titleContentColor = YellowPrimary,
+                        navigationIconContentColor = YellowPrimary,
+                        actionIconContentColor = YellowPrimary
                     )
                 )
             }
@@ -270,7 +274,7 @@ fun GuardianMonitorScreenWithOSM(
                         }
                     },
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                    containerColor = SurfaceLight
                 ),
                 shape = RoundedCornerShape(8.dp)
             ) {
@@ -285,7 +289,7 @@ fun GuardianMonitorScreenWithOSM(
                         Text(
                             "Kode Guardian Anda",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = DarkSecondary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -309,7 +313,7 @@ fun GuardianMonitorScreenWithOSM(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .background(SurfaceLight)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -317,12 +321,12 @@ fun GuardianMonitorScreenWithOSM(
                     onClick = { activeTab = 0 },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (activeTab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+                        containerColor = if (activeTab == 0) AccentOlive else Color(0xFFE0E0E0)
                     )
                 ) {
                     Text(
                         "Tertunda (${pendingRequests.size})",
-                        color = if (activeTab == 0) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (activeTab == 0) Color.White else DarkSecondary
                     )
                 }
                 
@@ -330,12 +334,12 @@ fun GuardianMonitorScreenWithOSM(
                     onClick = { activeTab = 1 },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (activeTab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+                        containerColor = if (activeTab == 1) AccentOlive else Color(0xFFE0E0E0)
                     )
                 ) {
                     Text(
                         "Aktif (${userLocations.size})",
-                        color = if (activeTab == 1) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (activeTab == 1) Color.White else DarkSecondary
                     )
                 }
             }
@@ -374,7 +378,7 @@ fun GuardianMonitorScreenWithOSM(
                                     Card(
                                         modifier = Modifier.fillMaxWidth(),
                                         colors = CardDefaults.cardColors(
-                                            containerColor = MaterialTheme.colorScheme.secondaryContainer
+                                            containerColor = SurfaceLight
                                         )
                                     ) {
                                         Column(
@@ -391,7 +395,7 @@ fun GuardianMonitorScreenWithOSM(
                                             Text(
                                                 "Meminta Anda sebagai guardian",
                                                 style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                                color = TextSecondary
                                             )
                                             Spacer(modifier = Modifier.height(8.dp))
                                             
@@ -420,7 +424,7 @@ fun GuardianMonitorScreenWithOSM(
                                                     },
                                                     modifier = Modifier.weight(1f),
                                                     colors = ButtonDefaults.buttonColors(
-                                                        containerColor = MaterialTheme.colorScheme.primary
+                                                        containerColor = SuccessGreen
                                                     )
                                                 ) {
                                                     Text("Terima")
@@ -461,7 +465,7 @@ fun GuardianMonitorScreenWithOSM(
                                         .fillMaxWidth(0.8f)
                                         .padding(24.dp),
                                     colors = CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                                        containerColor = SurfaceLight
                                     ),
                                     shape = RoundedCornerShape(16.dp)
                                 ) {
@@ -485,7 +489,7 @@ fun GuardianMonitorScreenWithOSM(
                                         Text(
                                             "Bagikan kode guardian Anda di atas agar user dapat menambahkan Anda sebagai guardian",
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = TextSecondary,
                                             textAlign = TextAlign.Center
                                         )
                                     }

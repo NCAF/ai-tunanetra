@@ -13,31 +13,31 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = DarkPrimary,
-    secondary = DarkSecondary,
-    tertiary = AccentOrange,
-    background = DarkBackground,
-    surface = DarkSurface,
-    onPrimary = Color.White,
-    onSecondary = Color.Black,
-    onBackground = Color.White,
-    onSurface = Color.White,
+    primary = YellowPrimary,
+    secondary = AccentOlive,
+    tertiary = YellowSecondary,
+    background = BackgroundDark,
+    surface = SurfaceDark,
+    onPrimary = DarkPrimary,
+    onSecondary = DarkPrimary,
+    onBackground = YellowPrimary,
+    onSurface = YellowPrimary,
     error = DangerRed
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = MediumBlue,
-    secondary = AccentAmber,
-    tertiary = AccentOrange,
+    primary = YellowPrimary,
+    secondary = AccentOlive,
+    tertiary = YellowSecondary,
     background = BackgroundLight,
     surface = SurfaceLight,
-    onPrimary = Color.White,
-    onSecondary = Color.Black,
-    onBackground = TextPrimary,
-    onSurface = TextPrimary,
+    onPrimary = DarkPrimary,
+    onSecondary = DarkPrimary,
+    onBackground = DarkPrimary,
+    onSurface = DarkPrimary,
     error = DangerRed,
-    surfaceVariant = Color(0xFFE3F2FD),
-    onSurfaceVariant = TextSecondary
+    surfaceVariant = YellowSecondary,
+    onSurfaceVariant = DarkSecondary
 )
 
 @Composable

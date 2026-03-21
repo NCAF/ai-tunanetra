@@ -1,14 +1,18 @@
 package com.example.aplikasi_deteksi_jalan.tracking.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -21,6 +25,7 @@ import com.example.aplikasi_deteksi_jalan.tracking.data.repository.GuardianRepos
 import com.example.aplikasi_deteksi_jalan.tracking.manager.TrackingLocationManager
 import com.example.aplikasi_deteksi_jalan.tracking.manager.TrackingPreferences
 import com.example.aplikasi_deteksi_jalan.tracking.service.LocationForegroundService
+import com.example.aplikasi_deteksi_jalan.ui.theme.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -136,8 +141,10 @@ fun UserTrackingScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    containerColor = DarkPrimary,
+                    titleContentColor = YellowPrimary,
+                    navigationIconContentColor = YellowPrimary,
+                    actionIconContentColor = YellowPrimary
                 )
             )
             }
@@ -172,7 +179,7 @@ fun UserTrackingScreen(
                                 Text(
                                     text = "Pelacakan Lokasi",
                                     style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = AccentOlive,
                                     modifier = Modifier.semantics {
                                         contentDescription = "Pengaturan pelacakan lokasi"
                                     }
@@ -186,9 +193,9 @@ fun UserTrackingScreen(
                                     },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = if (isTrackingEnabled) {
-                                        MaterialTheme.colorScheme.tertiary
+                                        SuccessGreen
                                     } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                        TextSecondary
                                     },
                                     modifier = Modifier.semantics {
                                         contentDescription = if (isTrackingEnabled) {
@@ -300,7 +307,7 @@ fun UserTrackingScreen(
             item {
                 Card(
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer
+                        containerColor = SurfaceLight
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {

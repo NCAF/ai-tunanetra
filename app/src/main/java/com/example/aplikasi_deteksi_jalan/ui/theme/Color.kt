@@ -2,25 +2,26 @@ package com.example.aplikasi_deteksi_jalan.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Modern color palette for road detection app
-val DarkBlue = Color(0xFF1A237E)
-val MediumBlue = Color(0xFF3949AB)
-val LightBlue = Color(0xFF5C6BC0)
-val AccentOrange = Color(0xFFFF6F00)
-val AccentAmber = Color(0xFFFFB300)
+// New color palette - AITUNANETRA
+val YellowPrimary = Color(0xFFEAF207)      // Kuning terang utama
+val YellowSecondary = Color(0xFFEEF26B)    // Kuning lebih soft
+val DarkPrimary = Color(0xFF0D0D0D)        // Hitam pekat
+val DarkSecondary = Color(0xFF1A1A1A)      // Hitam sedikit lebih terang
+val AccentOlive = Color(0xFF818C2E)        // Hijau olive
+val AccentDarkOlive = Color(0xFF6B7525)    // Hijau olive lebih gelap
+
+// Status colors
 val DangerRed = Color(0xFFE53935)
 val SuccessGreen = Color(0xFF43A047)
-val BackgroundLight = Color(0xFFF5F5F5)
-val SurfaceLight = Color(0xFFFFFFFF)
-val TextPrimary = Color(0xFF212121)
+val WarningOrange = Color(0xFFFF6F00)
+
+// Background & Surface
+val BackgroundLight = YellowSecondary      // Pakai YellowSecondary (#EEF26B) untuk background
+val SurfaceLight = Color(0xFFFFFDF0)       // Kuning sangat soft untuk card
+val BackgroundDark = DarkPrimary
+val SurfaceDark = DarkSecondary
+
+// Text colors
+val TextOnYellow = DarkPrimary
+val TextOnDark = YellowPrimary
 val TextSecondary = Color(0xFF757575)
-
-// Dark theme colors
-val DarkSurface = Color(0xFF1E1E1E)
-val DarkBackground = Color(0xFF121212)
-val DarkPrimary = Color(0xFF7986CB)
-val DarkSecondary = Color(0xFFFFD54F)
-
-// Gradient colors
-val GradientStart = Color(0xFF1565C0)
-val GradientEnd = Color(0xFF0D47A1)

@@ -244,7 +244,9 @@ class TrackingLocationManager(private val context: Context) {
      */
     private fun handleLocationUpdate(location: Location) {
         // Notify UI of location change in real-time (5m sensitivity)
+        println("[TrackingLocation] 🔔 Calling onLocationChanged callback...")
         onLocationChanged?.invoke(location.latitude, location.longitude, location.accuracy)
+        println("[TrackingLocation] ✅ Callback invoked for: ${location.latitude}, ${location.longitude}")
         
         println("[TrackingLocation] 📍 New location: ${location.latitude}, ${location.longitude}")
         println("[TrackingLocation] 📏 Accuracy: ${location.accuracy}m")
@@ -380,7 +382,7 @@ class TrackingLocationManager(private val context: Context) {
     private fun startPeriodicUpload() {
         periodicUploadJob = scope.launch {
             while (isTracking) {
-                delay(1 * 60 * 1000L) // Wait 10 minutes
+                delay(10 * 60 * 1000L) // Wait 10 minutes
                 
                 if (isTracking && lastKnownLocation != null) {
                     println("[TrackingLocation] ⏰ 10-minute periodic upload triggered")
@@ -419,37 +421,7 @@ class TrackingLocationManager(private val context: Context) {
      * DEBUG: Manually upload test location
      * Used for testing without waiting for 100m distance
      */
-    fun uploadTestLocation(latitude: Double = -6.2088, longitude: Double = 106.8456) {
-        scope.launch {
-            try {
-                val userId = SupabaseClientManager.client.auth.currentUserOrNull()?.id
-                if (userId == null) {
-                    println("[TrackingLocation] ❌ DEBUG: User not logged in")
-                    return@launch
-                }
-                
-                val locationData = LocationData(
-                    userId = userId.toString(),
-                    latitude = latitude,
-                    longitude = longitude,
-                    accuracy = 20f,
-                    trackingEnabled = true
-                )
-                
-                println("[TrackingLocation] 🧪 DEBUG: Uploading test location for user $userId")
-                println("[TrackingLocation] 🧪 DEBUG: Coordinates: $latitude, $longitude")
-                
-                SupabaseClientManager.client.from("location_current")
-                    .upsert(locationData)
-                
-                println("[TrackingLocation] 🧪 DEBUG: Test location uploaded successfully")
-                
-            } catch (e: Exception) {
-                println("[TrackingLocation] 🧪 DEBUG: Error uploading test location: ${e.message}")
-                e.printStackTrace()
-            }
-        }
-    }
+    
     
     /**
      * GET TRACKING STATUS

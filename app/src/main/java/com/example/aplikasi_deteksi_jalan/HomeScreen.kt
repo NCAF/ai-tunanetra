@@ -1,24 +1,32 @@
 package com.example.aplikasi_deteksi_jalan
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Camera
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.aplikasi_deteksi_jalan.R
 import com.example.aplikasi_deteksi_jalan.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -28,229 +36,233 @@ fun HomeScreen(
     onNavigateToRealtimeDetection: () -> Unit,
     onNavigateToTracking: () -> Unit = {}
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { 
-                    Text(
-                        "Road Detection",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp
-                    ) 
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MediumBlue,
-                    titleContentColor = Color.White
-                )
-            )
-        }
-    ) { paddingValues ->
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(SurfaceLight)
+            .verticalScroll(rememberScrollState())
+    ) {
+        // ── Hero Header ──────────────────────────────────────────
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .height(240.dp)
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFFE3F2FD),
-                            Color(0xFFBBDEFB),
-                            Color.White
-                        )
+                        colors = listOf(DarkPrimary, DarkSecondary)
                     )
                 )
-                .padding(paddingValues)
+                .padding(horizontal = 28.dp, vertical = 32.dp)
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Bottom
             ) {
-                // Header Section
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shadow(8.dp, RoundedCornerShape(24.dp))
-                        .animateContentSize(
-                            animationSpec = tween(
-                                durationMillis = 300,
-                                easing = LinearOutSlowInEasing
-                            )
-                        ),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color.White
-                    )
+                // Badge
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = YellowPrimary.copy(alpha = 0.15f),
+                    modifier = Modifier.padding(bottom = 12.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "🛣️",
-                            fontSize = 64.sp,
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        )
-                        Text(
-                            text = "Deteksi Jalan Berlubang",
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MediumBlue,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = "Pilih metode deteksi",
-                            fontSize = 14.sp,
-                            color = TextSecondary,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                    }
-                }
-                
-                Spacer(modifier = Modifier.height(32.dp))
-                
-                // Modern Card Button - Upload Image
-                ModernFeatureCard(
-                    title = "Upload Gambar",
-                    description = "Analisis foto dari galeri",
-                    emoji = "🖼️",
-                    gradient = Brush.horizontalGradient(
-                        colors = listOf(MediumBlue, LightBlue)
-                    ),
-                    onClick = onNavigateToImageDetection
-                )
-                
-                Spacer(modifier = Modifier.height(20.dp))
-                
-                // Modern Card Button - Realtime Detection
-                ModernFeatureCard(
-                    title = "Deteksi Real-time",
-                    description = "Scan langsung dengan kamera",
-                    emoji = "📷",
-                    gradient = Brush.horizontalGradient(
-                        colors = listOf(AccentAmber, AccentOrange)
-                    ),
-                    onClick = onNavigateToRealtimeDetection
-                )
-                                Spacer(modifier = Modifier.height(20.dp))
-                
-                // Modern Card Button - Tracking Lokasi
-                ModernFeatureCard(
-                    title = "Tracking Lokasi",
-                    description = "Pantau lokasi untuk keamanan",
-                    emoji = "📍",
-                    gradient = Brush.horizontalGradient(
-                        colors = listOf(Color(0xFF667eea), Color(0xFF764ba2))
-                    ),
-                    onClick = onNavigateToTracking
-                )
-                                Spacer(modifier = Modifier.height(20.dp))
-                
-                // Modern Card Button - Tracking Lokasi
-                ModernFeatureCard(
-                    title = "Tracking Lokasi",
-                    description = "Pantau lokasi untuk keamanan",
-                    emoji = "📍",
-                    gradient = Brush.horizontalGradient(
-                        colors = listOf(Color(0xFF667eea), Color(0xFF764ba2))
-                    ),
-                    onClick = onNavigateToTracking
-                )
-                
-                Spacer(modifier = Modifier.height(32.dp))
-                
-                // Info Card
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shadow(4.dp, RoundedCornerShape(16.dp)),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color.White
+                    Text(
+                        text = "  AI-Powered  ",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = YellowPrimary,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
                     )
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Info,
-                            contentDescription = null,
-                            tint = MediumBlue,
-                            modifier = Modifier.size(32.dp)
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "AI-Powered Detection",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = TextPrimary
-                            )
-                            Text(
-                                text = "Menggunakan TensorFlow Lite untuk deteksi akurat",
-                                fontSize = 12.sp,
-                                color = TextSecondary,
-                                modifier = Modifier.padding(top = 4.dp)
-                            )
-                        }
-                    }
                 }
+                Image(
+                    painter = painterResource(id = R.drawable.logo_aitunanetra),
+                    contentDescription = "Logo AI Tunanetra",
+                    modifier = Modifier
+                        .size(60.dp)
+                        .padding(bottom = 16.dp),
+                    contentScale = ContentScale.Fit
+                )
+                Text(
+                    text = "Road Detection",
+                    fontSize = 34.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White,
+                    lineHeight = 38.sp
+                )
+                Text(
+                    text = "Deteksi jalan berlubang secara cerdas",
+                    fontSize = 14.sp,
+                    color = Color.White.copy(alpha = 0.6f),
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+        }
+
+        // ── Section: Pilih Metode ────────────────────────────────
+        Column(
+            modifier = Modifier.padding(horizontal = 20.dp)
+        ) {
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = "Pilih Metode Deteksi",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = DarkSecondary
+            )
+            Text(
+                text = "Gunakan kamera langsung atau upload foto dari galeri",
+                fontSize = 13.sp,
+                color = TextSecondary,
+                modifier = Modifier.padding(top = 2.dp, bottom = 16.dp)
+            )
+
+            // Card: Real-time Detection (primary)
+            FeatureCard(
+                title = "Deteksi Real-time",
+                description = "Scan jalan berlubang langsung\nmenggunakan kamera perangkat",
+                icon = Icons.Filled.Camera,
+                isPrimary = true,
+                onClick = onNavigateToRealtimeDetection
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Card: Upload Gambar
+            FeatureCard(
+                title = "Upload Gambar",
+                description = "Analisis foto dari galeri\natau file manager",
+                icon = Icons.Filled.Image,
+                isPrimary = false,
+                onClick = onNavigateToImageDetection
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = "Fitur Lainnya",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = DarkSecondary
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Card: Tracking Lokasi
+            TrackingCard(onClick = onNavigateToTracking)
+
+            Spacer(modifier = Modifier.height(32.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FeatureCard(
+    title: String,
+    description: String,
+    icon: ImageVector,
+    isPrimary: Boolean,
+    onClick: () -> Unit
+) {
+    val bgColor = if (isPrimary) DarkPrimary else SurfaceLight
+    val textColor = if (isPrimary) Color.White else DarkSecondary
+    val subTextColor = if (isPrimary) Color.White.copy(alpha = 0.65f) else TextSecondary
+    val iconBg = if (isPrimary) YellowPrimary else SurfaceLight
+    val iconTint = if (isPrimary) DarkPrimary else DarkSecondary
+
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(110.dp)
+            .shadow(if (isPrimary) 10.dp else 4.dp, RoundedCornerShape(20.dp)),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = bgColor)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(iconBg),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = textColor
+                )
+                Text(
+                    text = description,
+                    fontSize = 13.sp,
+                    color = subTextColor,
+                    lineHeight = 18.sp,
+                    modifier = Modifier.padding(top = 3.dp)
+                )
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ModernFeatureCard(
-    title: String,
-    description: String,
-    emoji: String,
-    gradient: Brush,
-    onClick: () -> Unit
-) {
+private fun TrackingCard(onClick: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(120.dp)
-            .shadow(8.dp, RoundedCornerShape(20.dp)),
+            .height(110.dp)
+            .shadow(6.dp, RoundedCornerShape(20.dp)),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.Transparent
-        )
+        colors = CardDefaults.cardColors(containerColor = AccentOlive)
     ) {
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxSize()
-                .background(gradient)
-                .padding(20.dp)
+                .padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
             ) {
-                Column(
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = title,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = description,
-                        fontSize = 14.sp,
-                        color = Color.White.copy(alpha = 0.9f)
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Filled.LocationOn,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = emoji,
-                    fontSize = 48.sp,
-                    modifier = Modifier.padding(start = 8.dp)
+                    text = "Tracking Lokasi",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+                Text(
+                    text = "Pantau lokasi untuk keamanan\npenggguna tunanetra",
+                    fontSize = 13.sp,
+                    color = Color.White.copy(alpha = 0.7f),
+                    lineHeight = 18.sp,
+                    modifier = Modifier.padding(top = 3.dp)
                 )
             }
         }

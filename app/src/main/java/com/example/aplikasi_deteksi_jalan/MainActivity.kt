@@ -1,6 +1,7 @@
 package com.example.aplikasi_deteksi_jalan
 
 import android.Manifest
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -26,6 +27,36 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private lateinit var trackingManager: TrackingLocationManager
     private lateinit var trackingPreferences: TrackingPreferences
+    
+    companion object {
+        private const val PREFS_NAME = "onboarding_prefs"
+        private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
+        private const val KEY_IS_LOGGED_IN = "is_logged_in"
+        
+        fun isOnboardingCompleted(context: Context): Boolean {
+            return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_ONBOARDING_COMPLETED, false)
+        }
+        
+        fun setOnboardingCompleted(context: Context) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_ONBOARDING_COMPLETED, true)
+                .apply()
+        }
+        
+        fun isLoggedIn(context: Context): Boolean {
+            return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_IS_LOGGED_IN, false)
+        }
+        
+        fun setLoggedIn(context: Context, isLoggedIn: Boolean) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_IS_LOGGED_IN, isLoggedIn)
+                .apply()
+        }
+    }
     
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,13 +107,49 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun AppNavigation() {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val navController = rememberNavController()
     var showSplash by remember { mutableStateOf(true) }
+    var showOnboarding by remember { mutableStateOf(!MainActivity.isOnboardingCompleted(context)) }
+    var isLoggedIn by remember { mutableStateOf(MainActivity.isLoggedIn(context)) }
+    var currentAuthScreen by remember { mutableStateOf("login") }
     
     if (showSplash) {
         SplashScreen(
             onTimeout = { showSplash = false }
         )
+    } else if (showOnboarding) {
+        OnboardingScreen(
+            onFinish = {
+                MainActivity.setOnboardingCompleted(context)
+                showOnboarding = false
+            }
+        )
+    } else if (!isLoggedIn) {
+        when (currentAuthScreen) {
+            "login" -> {
+                LoginScreen(
+                    onLoginSuccess = {
+                        MainActivity.setLoggedIn(context, true)
+                        isLoggedIn = true
+                    },
+                    onNavigateToRegister = {
+                        currentAuthScreen = "register"
+                    }
+                )
+            }
+            "register" -> {
+                RegisterScreen(
+                    onRegisterSuccess = {
+                        MainActivity.setLoggedIn(context, true)
+                        isLoggedIn = true
+                    },
+                    onNavigateToLogin = {
+                        currentAuthScreen = "login"
+                    }
+                )
+            }
+        }
     } else {
         NavHost(
             navController = navController,

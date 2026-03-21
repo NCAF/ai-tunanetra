@@ -116,7 +116,7 @@ fun RealtimeDetectionScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MediumBlue,
+                    containerColor = YellowPrimary,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White
                 )
@@ -209,7 +209,7 @@ fun RealtimeDetectionScreen(
                         )
                         Text(
                             text = "${"%.1f".format(fps)} FPS",
-                            color = AccentAmber,
+                            color = AccentOlive,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -270,7 +270,7 @@ fun RealtimeDetectionScreen(
                                     text = "Izin Kamera Diperlukan",
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = TextPrimary,
+                                    color = AccentOlive,
                                     textAlign = TextAlign.Center
                                 )
                                 
@@ -291,7 +291,7 @@ fun RealtimeDetectionScreen(
                                         .fillMaxWidth()
                                         .height(56.dp),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = MediumBlue
+                                        containerColor = AccentOlive
                                     ),
                                     shape = RoundedCornerShape(16.dp)
                                 ) {
@@ -559,7 +559,7 @@ fun DetectionResultsPanel(
                             text = "Lubang Terdeteksi",
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
-                            color = TextPrimary
+                            color = DarkPrimary
                         )
                         Text(
                             text = "${detectionResults.size} objek ditemukan",
@@ -592,7 +592,7 @@ fun DetectionResultsPanel(
                                     text = "Lubang #${index + 1}",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
-                                    color = TextPrimary
+                                    color = DarkPrimary
                                 )
                                 result.distance?.let { dist ->
                                     Row(
@@ -607,7 +607,7 @@ fun DetectionResultsPanel(
                                         Text(
                                             text = "${String.format("%.1f", dist)}m",
                                             fontSize = 14.sp,
-                                            color = MediumBlue,
+                                            color = AccentOlive,
                                             fontWeight = FontWeight.SemiBold
                                         )
                                     }

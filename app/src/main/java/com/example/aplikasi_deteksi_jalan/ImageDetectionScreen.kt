@@ -178,9 +178,9 @@ fun ImageDetectionScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MediumBlue,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White
+                    containerColor = YellowPrimary,
+                    titleContentColor = DarkPrimary,
+                    navigationIconContentColor = DarkPrimary
                 )
             )
         }
@@ -218,7 +218,7 @@ fun ImageDetectionScreen(
                         .fillMaxSize()
                         .background(
                             Brush.horizontalGradient(
-                                colors = listOf(MediumBlue, LightBlue)
+                                colors = listOf(AccentOlive, AccentDarkOlive)
                             )
                         ),
                     contentAlignment = Alignment.Center
@@ -264,14 +264,14 @@ fun ImageDetectionScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         CircularProgressIndicator(
-                            color = MediumBlue,
+                            color = AccentOlive,
                             strokeWidth = 4.dp
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             "Menganalisis gambar...",
                             fontWeight = FontWeight.Medium,
-                            color = TextPrimary
+                            color = DarkPrimary
                         )
                         Text(
                             "Mohon tunggu sebentar",
@@ -339,7 +339,7 @@ fun ImageDetectionScreen(
                                     text = "Lubang Terdeteksi: ${detectionResults.size}",
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = TextPrimary
+                                    color = DarkPrimary
                                 )
                             }
                             
@@ -367,13 +367,13 @@ fun ImageDetectionScreen(
                                                 text = "Lubang #${index + 1}",
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 16.sp,
-                                                color = TextPrimary
+                                                color = DarkPrimary
                                             )
                                             result.distance?.let { dist ->
                                                 Text(
                                                     text = "📏 ${String.format("%.2f", dist)} meter",
                                                     fontSize = 14.sp,
-                                                    color = MediumBlue,
+                                                    color = AccentOlive,
                                                     fontWeight = FontWeight.Medium,
                                                     modifier = Modifier.padding(top = 4.dp)
                                                 )
