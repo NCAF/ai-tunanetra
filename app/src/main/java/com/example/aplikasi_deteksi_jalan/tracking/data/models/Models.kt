@@ -16,15 +16,12 @@ import kotlinx.serialization.Serializable
 data class Profile(
     val id: String,
     val email: String,
-    @SerialName("full_name") 
-    val fullName: String? = null,
+    val name: String? = null,
     val role: String, // "user" or "guardian"
     @SerialName("invitation_code")
     val invitationCode: String? = null,
-    @SerialName("created_at") 
+    @SerialName("created_at")
     val createdAt: String? = null,
-    @SerialName("updated_at") 
-    val updatedAt: String? = null
 )
 
 /**
@@ -33,15 +30,13 @@ data class Profile(
 @Serializable
 data class Guardian(
     val id: String? = null,
-    @SerialName("user_id") 
+    @SerialName("user_id")
     val userId: String,
-    @SerialName("guardian_id") 
+    @SerialName("guardian_id")
     val guardianId: String,
-    val status: String = "pending", // pending, accepted, rejected
-    @SerialName("created_at") 
-    val createdAt: String? = null,
-    @SerialName("updated_at") 
-    val updatedAt: String? = null
+    val status: String = "pending",
+    @SerialName("created_at")
+    val createdAt: String? = null
 )
 
 /**
@@ -78,6 +73,8 @@ data class UserLocation(
     val userId: String,
     @SerialName("user_email")
     val userEmail: String,
+    @SerialName("user_name")
+    val userName: String,
     val latitude: Double,
     val longitude: Double,
     val accuracy: Float? = null,

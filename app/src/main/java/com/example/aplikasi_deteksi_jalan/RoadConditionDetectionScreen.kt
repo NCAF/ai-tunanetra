@@ -17,7 +17,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -37,13 +36,12 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
-fun RealtimeDetectionScreen(
+fun RoadConditionDetectionScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -61,7 +59,7 @@ fun RealtimeDetectionScreen(
     // TTS State
     var ttsEngine by remember { mutableStateOf<android.speech.tts.TextToSpeech?>(null) }
     var lastAlertTime by remember { mutableStateOf(0L) }
-
+    var lastNonMainLabel by remember { mutableStateOf<String?>(null) }
     // Init TTS
     LaunchedEffect(Unit) {
         ttsEngine = android.speech.tts.TextToSpeech(context) { status ->
@@ -70,7 +68,7 @@ fun RealtimeDetectionScreen(
                 val result = ttsEngine?.setLanguage(java.util.Locale("id", "ID"))
                 if (result == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || 
                     result == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
-                    Log.e("TTS", "Bahasa Indonesia tidak didukung atau data hilang")
+                    // Log.e("TTS", "Bahasa Indonesia tidak didukung atau data hilang")
                     // Fallback ke Default atau Inggris jika perlu
                     // ttsEngine?.language = java.util.Locale.US 
                 }
@@ -82,7 +80,7 @@ fun RealtimeDetectionScreen(
     
     // Throttling untuk realtime detection - balance antara speed dan responsiveness
     var lastInferenceTime by remember { mutableStateOf(0L) }
-    val minInferenceInterval = 300L // 300ms = max 3 FPS
+    val minInferenceInterval = 500L // 300ms = max 3 FPS
     var isProcessing by remember { mutableStateOf(false) }
     
     // FPS tracking - update setiap frame, bukan setiap detection
@@ -131,9 +129,12 @@ fun RealtimeDetectionScreen(
             if (cameraPermissionState.status.isGranted) {
                 CameraPreview(
     onDetectionResults = { results ->
+
                         // Update detection results - selalu update (termasuk empty untuk clear)
                         detectionResults = results
-                        
+                        results.forEach {
+                            Log.d("HASIL_MODEL", "Label: ${it.label}, conf: ${it.confidence}")
+                        }
                         // Update FPS
                         frameCount++
                         val currentTime = System.currentTimeMillis()
@@ -143,34 +144,85 @@ fun RealtimeDetectionScreen(
                             frameCount = 0
                             lastFpsUpdate = currentTime
                         }
+                    results.forEach {
+                        Log.d("DETECT_DEBUG", "Label: ${it.label}, conf: ${it.confidence}")
+                    }
+                    // === TTS ALERT LOGIC START ===
+                    if (results.isNotEmpty()) {
 
-                        // === TTS ALERT LOGIC START ===
-                        if (results.isNotEmpty()) {
-                            // Cari lubang dengan confidence tertinggi > 30%
-                            val bestDetection = results
-                                .filter { it.confidence > 0.30f }
-                                .maxByOrNull { it.confidence }
+                        //  DEBUG
+                        results.forEach {
+                            Log.d("DETECT", "Label: ${it.label}, conf: ${it.confidence}")
+                        }
 
-                            if (bestDetection != null) {
-                                // Rate limiting: hanya bicara setiap 4 detik sekali
-                                if (currentTime - lastAlertTime > 4000) {
-                                    val distance = bestDetection.distance ?: 0f
-                                    // Pesan suara: "Awas, ada lubang 5 meter di depan"
-                                    val msg = if (distance > 0) {
-                                        // Membulatkan jarak untuk pembacaan yang lebih natural
-                                        val distString = String.format("%.0f", distance)
-                                        "Awas, ada lubang $distString meter di depan"
-                                    } else {
-                                        "Awas, ada lubang di depan"
+
+                        val bestDetection = results.maxByOrNull { it.confidence }
+
+                        if (bestDetection != null) {
+
+                            val label = bestDetection.label
+                            val confidence = bestDetection.confidence
+                            val distance = bestDetection.distance ?: 0f
+                            val area = bestDetection.boundingBox.width() * bestDetection.boundingBox.height()
+
+                            if (confidence < 0.1f) return@CameraPreview
+                            if (area < 5000f) return@CameraPreview
+                            // rate limit global
+                            if (currentTime - lastAlertTime > 4000) {
+
+                                when (label) {
+
+                                    // ==============================
+                                    // PRIORITAS UTAMA
+                                    // ==============================
+                                    "lubang_jalan" -> {
+
+                                        val msg = if (distance > 0) {
+                                            val distString = String.format("%.0f", distance)
+                                            "Awas, ada lubang $distString meter di depan"
+                                        } else {
+                                            "Awas, ada lubang di depan"
+                                        }
+
+                                        ttsEngine?.speak(
+                                            msg,
+                                            android.speech.tts.TextToSpeech.QUEUE_FLUSH,
+                                            null,
+                                            "POTHOLE_ALERT"
+                                        )
+
+                                        lastAlertTime = currentTime
+                                        lastNonMainLabel = null // reset
+
+                                        Log.d("TTS", "Lubang jalan: $msg")
                                     }
-                                    
-                                    ttsEngine?.speak(msg, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "POTHOLE_ALERT")
-                                    lastAlertTime = currentTime
-                                    Log.d("TTS", "Speaking: $msg")
+
+                                    // ==============================
+                                    // PEMBANDING (USB & KECIL)
+                                    // ==============================
+                                    "lubang_usb", "lubang_kecil" -> {
+                                        if (label != lastNonMainLabel) {
+
+                                            val msg = "Objek berlubang terdeteksi, bukan lubang jalan"
+
+                                            ttsEngine?.speak(
+                                                msg,
+                                                android.speech.tts.TextToSpeech.QUEUE_FLUSH,
+                                                null,
+                                                "OTHER_OBJECT"
+                                            )
+
+                                            lastNonMainLabel = label
+                                            lastAlertTime = currentTime
+
+                                            Log.d("TTS", "Non jalan: $msg")
+                                        }
+                                    }
                                 }
                             }
                         }
-                        // === TTS ALERT LOGIC END ===
+                    }
+                    // === TTS ALERT LOGIC END ===
                     },
                     objectDetector = objectDetector,
                     cameraExecutor = cameraExecutor,
@@ -344,19 +396,27 @@ fun CameraPreview(
                 .build()
                 .also {
                     it.setAnalyzer(cameraExecutor) { imageProxy ->
+
                         val currentTime = System.currentTimeMillis()
-                        
-                        // AGRESIF skip frame: hanya proses jika sudah lewat interval DAN tidak sedang processing
+
                         if (!isProcessing && (currentTime - lastInferenceTime) >= minInferenceInterval) {
                             onProcessingChanged(true)
                             onInferenceTimeUpdated(currentTime)
-                            
-                            scope.launch {
-                                processImageFast(imageProxy, objectDetector, onDetectionResults)
+
+                            try {
+                                processImageFast(
+                                    imageProxy,
+                                    objectDetector,
+                                    onDetectionResults
+                                )
+                            } catch (e: Exception) {
+                                Log.e("Camera", "Error processing", e)
+                                imageProxy.close()
+                            } finally {
                                 onProcessingChanged(false)
                             }
+
                         } else {
-                            // Skip frame ini untuk speed
                             imageProxy.close()
                         }
                     }
@@ -385,49 +445,43 @@ fun CameraPreview(
 }
 
 // Optimasi untuk realtime - SANGAT cepat
-private suspend fun processImageFast(
+private fun processImageFast(
     imageProxy: ImageProxy,
     objectDetector: ObjectDetectorHelper,
     onDetectionResults: (List<DetectionResult>) -> Unit
 ) {
-    withContext(Dispatchers.Default) {
-        try {
-            val startTime = System.currentTimeMillis()
-            
-            // Convert imageProxy to bitmap
-            val bitmap = imageProxy.toBitmap()
-            
-            // Rotate jika perlu
-            val rotatedBitmap = if (imageProxy.imageInfo.rotationDegrees != 0) {
-                rotateBitmap(bitmap, imageProxy.imageInfo.rotationDegrees.toFloat())
-            } else {
-                bitmap
-            }
-            
-            // Langsung deteksi tanpa resize lagi (ObjectDetector sudah handle resize ke 320)
-            val results = objectDetector.detectObjects(rotatedBitmap)
-            
-            // Hitung jarak untuk setiap deteksi
-            val resultsWithDistance = results.map { result ->
-                val distance = objectDetector.calculateDistance(result.boundingBox)
-                result.copy(distance = distance)
-            }
-            
-            val processingTime = System.currentTimeMillis() - startTime
-            Log.d("RealtimeDetection", "Processing: ${processingTime}ms, detections: ${resultsWithDistance.size}")
-            
-            withContext(Dispatchers.Main) {
-                onDetectionResults(resultsWithDistance)
-            }
-            
-            // Cleanup
-            if (rotatedBitmap != bitmap) rotatedBitmap.recycle()
-            bitmap.recycle()
-        } catch (e: Exception) {
-            Log.e("Detection", "Error processing image", e)
-        } finally {
-            imageProxy.close()
+    try {
+        val startTime = System.currentTimeMillis()
+
+        val bitmap = imageProxy.toBitmap()
+
+        val rotatedBitmap = if (imageProxy.imageInfo.rotationDegrees != 0) {
+            rotateBitmap(bitmap, imageProxy.imageInfo.rotationDegrees.toFloat())
+        } else {
+            bitmap
         }
+
+        val results = objectDetector.detectObjects(rotatedBitmap)
+
+        val resultsWithDistance = results.map { result ->
+            val distance = objectDetector.calculateDistance(result.boundingBox)
+            result.copy(distance = distance)
+        }
+
+        val processingTime = System.currentTimeMillis() - startTime
+        Log.d("RealtimeDetection", "Processing: ${processingTime}ms")
+
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            onDetectionResults(resultsWithDistance)
+        }
+
+        if (rotatedBitmap != bitmap) rotatedBitmap.recycle()
+        bitmap.recycle()
+
+    } catch (e: Exception) {
+        Log.e("Detection", "Error processing image", e)
+    } finally {
+        imageProxy.close()
     }
 }
 

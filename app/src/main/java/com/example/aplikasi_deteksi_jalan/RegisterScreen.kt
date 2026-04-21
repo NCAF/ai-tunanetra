@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.aplikasi_deteksi_jalan.R
+import com.example.aplikasi_deteksi_jalan.tracking.data.models.Profile
 import com.example.aplikasi_deteksi_jalan.ui.theme.YellowPrimary
 import com.example.aplikasi_deteksi_jalan.ui.theme.YellowSecondary
 import com.example.aplikasi_deteksi_jalan.ui.theme.DarkPrimary
@@ -41,7 +43,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun RegisterScreen(
-    onRegisterSuccess: () -> Unit,
+    onRegisterSuccess: (Profile) -> Unit,
     onNavigateToLogin: () -> Unit
 ) {
     val context = LocalContext.current
@@ -58,6 +60,8 @@ fun RegisterScreen(
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
     var agreeToTerms by remember { mutableStateOf(false) }
+    var selectedRole by remember { mutableStateOf("user") }
+    var expanded by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -207,6 +211,52 @@ fun RegisterScreen(
                         enabled = !isLoading
                     )
 
+                    // Role Dropdown
+                    Box {
+                        OutlinedTextField(
+                            value = if (selectedRole == "user") "User (Tunanetra)" else "Wali",
+                            onValueChange = {},
+                            readOnly = true,
+                            enabled = false,
+                            label = { Text("Pilih Peran") },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                // Klik ditaruh di sini
+                                .clickable { expanded = true },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                disabledTextColor = Color.Black,
+                                disabledBorderColor = Color.Gray,
+                                disabledLabelColor = Color.Gray,
+                                disabledTrailingIconColor = Color.Black,
+                                disabledContainerColor = Color.Transparent
+                            ),
+                            trailingIcon = {
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                            }
+                        )
+
+                        DropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("User (Tunanetra)") },
+                                onClick = {
+                                    selectedRole = "user"
+                                    expanded = false
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Wali") },
+                                onClick = {
+                                    selectedRole = "guardian"
+                                    expanded = false
+                                }
+                            )
+                        }
+                    }
+
                     // Terms checkbox
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -263,14 +313,15 @@ fun RegisterScreen(
                                     isLoading = true
                                     errorMessage = ""
                                     scope.launch {
-                                        val result = authRepository.signup(email, password, fullName)
+                                        val result = authRepository.signup(email,password,fullName,selectedRole)
                                         result.fold(
                                             onSuccess = { profile ->
                                                 trackingPreferences.saveLoginState(true, profile.id, profile.email)
                                                 trackingPreferences.saveUserRole(profile.role)
-                                                onRegisterSuccess()
+                                                onRegisterSuccess(profile)
                                             },
                                             onFailure = { error ->
+                                                error.printStackTrace()
                                                 errorMessage = error.message ?: "Registrasi gagal"
                                                 isLoading = false
                                             }

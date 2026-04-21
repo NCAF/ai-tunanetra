@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.aplikasi_deteksi_jalan.tracking.data.models.Profile
 import com.example.aplikasi_deteksi_jalan.tracking.manager.TrackingLocationManager
 import com.example.aplikasi_deteksi_jalan.tracking.manager.TrackingPreferences
 import com.example.aplikasi_deteksi_jalan.tracking.service.LocationForegroundService
@@ -24,6 +25,7 @@ import com.example.aplikasi_deteksi_jalan.tracking.service.LocationForegroundSer
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainTrackingScreen(
+    profile: Profile?,
     trackingPreferences: TrackingPreferences,
     trackingLocationManager: TrackingLocationManager,
     onNavigateBack: () -> Unit,
@@ -94,16 +96,18 @@ fun MainTrackingScreen(
                 0 -> {
                     // My Tracking Tab - sebagai USER
                     UserTrackingScreen(
+                        profile = profile,
                         trackingPreferences = trackingPreferences,
                         trackingLocationManager = trackingLocationManager,
                         onNavigateBack = {}, // Already handled by topbar
                         onLogout = {}, // Already handled by topbar
-                        hideTopBar = true // Hide internal topbar karena sudah ada di main
+
                     )
                 }
                 1 -> {
                     // Monitor Tab - sebagai GUARDIAN
                     GuardianMonitorScreen(
+                        profile = profile,
                         onNavigateBack = {}, // Already handled by topbar
                         onLogout = {}, // Already handled by topbar
                         hideTopBar = true // Hide internal topbar

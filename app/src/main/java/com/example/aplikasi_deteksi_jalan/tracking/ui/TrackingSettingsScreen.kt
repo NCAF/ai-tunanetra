@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.example.aplikasi_deteksi_jalan.tracking.data.models.Profile
 import com.example.aplikasi_deteksi_jalan.tracking.data.repository.GuardianRepository
 import com.example.aplikasi_deteksi_jalan.tracking.manager.TrackingPreferences
 import kotlinx.coroutines.launch
@@ -35,11 +36,14 @@ fun TrackingSettingsScreen(
     trackingPreferences: TrackingPreferences,
     onEnableTracking: () -> Unit,
     onDisableTracking: () -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    profile: Profile?
 ) {
     val scope = rememberCoroutineScope()
-    val guardianRepository = remember { GuardianRepository() }
-    
+    val guardianRepository = remember(profile) {
+        profile?.let { GuardianRepository(it) }
+    }
+    val repo = guardianRepository ?: return
     var isTrackingEnabled by remember { 
         mutableStateOf(trackingPreferences.isTrackingEnabled) 
     }
@@ -316,7 +320,7 @@ fun TrackingSettingsScreen(
                     TextButton(
                         onClick = {
                             scope.launch {
-                                val result = guardianRepository.addGuardian(guardianEmail)
+                                val result = repo.addGuardian(guardianEmail)
                                 if (result.isSuccess) {
                                     successMessage = "Guardian berhasil ditambahkan"
                                     guardianEmail = ""

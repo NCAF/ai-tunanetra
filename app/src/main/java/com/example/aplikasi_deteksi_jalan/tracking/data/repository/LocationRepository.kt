@@ -4,6 +4,7 @@ import com.example.aplikasi_deteksi_jalan.tracking.data.SupabaseClientManager
 import com.example.aplikasi_deteksi_jalan.tracking.data.models.LocationData
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.realtime.PostgresAction
 import io.github.jan.supabase.realtime.RealtimeChannel
 import io.github.jan.supabase.realtime.channel
@@ -47,6 +48,7 @@ class LocationRepository {
                         // Filter by tracking enabled
                         eq("tracking_enabled", true)
                     }
+                    order("updated_at", Order.DESCENDING)
                 }
                 .decodeList<LocationData>()
             
@@ -201,7 +203,7 @@ class LocationRepository {
                         println("[LocationRepo] 📍 Location data: lat=${locationData.latitude}, lng=${locationData.longitude}, tracking_enabled=${locationData.trackingEnabled}")
                         
                         // Get user email from profiles
-                        val profileResult = client.from("profiles")
+                        val profileResult = client.from("users")
                             .select {
                                 filter {
                                     eq("id", userId)
@@ -211,7 +213,7 @@ class LocationRepository {
                         
                         val userEmail = profileResult.firstOrNull()?.email ?: "Unknown"
                         println("[LocationRepo] 👤 User email: $userEmail")
-                        
+                        val userName = profileResult.firstOrNull()?.name ?: "Unknown"
                         initialLocations.add(
                             com.example.aplikasi_deteksi_jalan.tracking.data.models.UserLocation(
                                 userId = locationData.userId,
@@ -219,7 +221,8 @@ class LocationRepository {
                                 latitude = locationData.latitude,
                                 longitude = locationData.longitude,
                                 accuracy = locationData.accuracy,
-                                timestamp = locationData.updatedAt
+                                timestamp = locationData.updatedAt,
+                                userName = userName
                             )
                         )
                     } else {
@@ -260,7 +263,7 @@ class LocationRepository {
                             if (locationResult.isNotEmpty()) {
                                 val locationData = locationResult.first()
                                 
-                                val profileResult = client.from("profiles")
+                                val profileResult = client.from("users")
                                     .select {
                                         filter {
                                             eq("id", userId)
@@ -269,7 +272,7 @@ class LocationRepository {
                                     .decodeList<com.example.aplikasi_deteksi_jalan.tracking.data.models.Profile>()
                                 
                                 val userEmail = profileResult.firstOrNull()?.email ?: "Unknown"
-                                
+                                val userName = profileResult.firstOrNull()?.name ?: "Unknown"
                                 updatedLocations.add(
                                     com.example.aplikasi_deteksi_jalan.tracking.data.models.UserLocation(
                                         userId = locationData.userId,
@@ -277,7 +280,8 @@ class LocationRepository {
                                         latitude = locationData.latitude,
                                         longitude = locationData.longitude,
                                         accuracy = locationData.accuracy,
-                                        timestamp = locationData.updatedAt
+                                        timestamp = locationData.updatedAt,
+                                        userName = userName
                                     )
                                 )
                             }
@@ -317,7 +321,7 @@ class LocationRepository {
                     if (locationResult.isNotEmpty()) {
                         val locationData = locationResult.first()
                         
-                        val profileResult = client.from("profiles")
+                        val profileResult = client.from("users")
                             .select {
                                 filter {
                                     eq("id", userId)
@@ -326,7 +330,7 @@ class LocationRepository {
                             .decodeList<com.example.aplikasi_deteksi_jalan.tracking.data.models.Profile>()
                         
                         val userEmail = profileResult.firstOrNull()?.email ?: "Unknown"
-                        
+                        val userName = profileResult.firstOrNull()?.name ?: "Unknown"
                         locations.add(
                             com.example.aplikasi_deteksi_jalan.tracking.data.models.UserLocation(
                                 userId = locationData.userId,
@@ -334,7 +338,8 @@ class LocationRepository {
                                 latitude = locationData.latitude,
                                 longitude = locationData.longitude,
                                 accuracy = locationData.accuracy,
-                                timestamp = locationData.updatedAt
+                                timestamp = locationData.updatedAt,
+                                userName = userName
                             )
                         )
                     }

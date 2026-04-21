@@ -23,19 +23,26 @@ data class DetectionResult(
  */
 class ObjectDetectorHelper(
     private val context: Context,
-    private val modelName: String = "best_int8.tflite", // INT8 untuk kecepatan realtime
-    private val threshold: Float = 0.2f, // Filter yang dibawah 20% sesuai request user
-    private val maxResults: Int = 5, // Limit hasil deteksi
-    private val useOptimizedSize: Boolean = true // Gunakan size kecil untuk realtime
+    private val modelName: String = "model_jalan.tflite",
+    private val threshold: Float = 0.1f,
+    private val maxResults: Int = 5,
+    private val useOptimizedSize: Boolean = true
 ) {
     private var interpreter: Interpreter? = null
-    private val labels = listOf("jalan_berlubang")
-    
+    private val labels = listOf(
+        "lubang_jalan",
+        "lubang_usb",
+        "lubang_kecil"
+    )
+
     // Konfigurasi model YOLO v11 - akan diset dari model shape
-    private var inputSize = 640
+    private var inputSize = 320
     private val numDetections = 8400
-    private val numChannels = 5
-    
+    private val numChannels = 5 + labels.size
+    private val outputBuffer = ByteBuffer.allocateDirect(1 * numChannels * numDetections * 4)
+        .order(ByteOrder.nativeOrder())
+
+    private val outputArray = FloatArray(numChannels * numDetections)
     init {
         setupInterpreter()
     }
@@ -58,6 +65,7 @@ class ObjectDetectorHelper(
             }
             
             val outputTensor = interpreter?.getOutputTensor(0)
+            println("MODEL_CHECK Output shape: ${outputTensor}")
             println("[ObjectDetector] ========== MODEL INFO ==========")
             println("[ObjectDetector] Model: $modelName (INT8 Quantized)")
             println("[ObjectDetector] Input shape: ${inputShape?.contentToString()}")
@@ -70,94 +78,104 @@ class ObjectDetectorHelper(
             e.printStackTrace()
         }
     }
-    
+
     fun detectObjects(bitmap: Bitmap, enableDebugLogs: Boolean = false): List<DetectionResult> {
+
         if (interpreter == null) {
-            println("[ObjectDetector] ERROR: Interpreter is null!")
+            println("[ObjectDetector] ERROR: Interpreter null")
             return emptyList()
         }
-        
+
         val originalWidth = bitmap.width
         val originalHeight = bitmap.height
-        
-        if (enableDebugLogs) {
-            println("[ObjectDetector] ===== DETECTION START =====")
-            println("[ObjectDetector] Input: ${originalWidth}x${originalHeight}, Model: $modelName, Threshold: $threshold")
-        }
-        
-        // 1. Preprocess: Resize dan normalize ke [0,1]
+
         val inputBuffer = preprocessImage(bitmap)
-        
-        // 2. Prepare output buffer
-        val outputBuffer = ByteBuffer.allocateDirect(1 * numChannels * numDetections * 4)
-            .order(ByteOrder.nativeOrder())
-        
-        // 3. Run inference
-        val startTime = System.currentTimeMillis()
-        interpreter?.run(inputBuffer, outputBuffer)
-        val inferenceTime = System.currentTimeMillis() - startTime
-        
-        if (enableDebugLogs) {
-            println("[ObjectDetector] Inference time: ${inferenceTime}ms")
-        }
-        
-        // 4. Parse output
+
         outputBuffer.rewind()
-        val output = FloatArray(numChannels * numDetections)
-        outputBuffer.asFloatBuffer().get(output)
-        
-        // 5. Transpose dari (5, 8400) ke (8400, 5) dan filter deteksi
+
+        interpreter?.run(inputBuffer, outputBuffer)
+
+        outputBuffer.rewind()
+        outputBuffer.asFloatBuffer().get(outputArray)
+
         val results = mutableListOf<DetectionResult>()
+
+        val numClasses = labels.size
+
         var detectedAboveThreshold = 0
-        
-        for (i in 0 until numDetections) {
-            // Ambil data per deteksi: cx, cy, w, h, conf
-            val cx = output[0 * numDetections + i]
-            val cy = output[1 * numDetections + i]
-            val w = output[2 * numDetections + i]
-            val h = output[3 * numDetections + i]
-            val confidence = output[4 * numDetections + i]
-            
-            // Filter berdasarkan confidence threshold
-            if (confidence < threshold) continue
-            
-            detectedAboveThreshold++
-            
-            // cx, cy, w, h sudah dalam bentuk normalized (0-1)
-            // Konversi langsung ke koordinat gambar asli
-            val x1 = ((cx - w / 2f) * originalWidth).coerceIn(0f, originalWidth.toFloat())
-            val y1 = ((cy - h / 2f) * originalHeight).coerceIn(0f, originalHeight.toFloat())
-            val x2 = ((cx + w / 2f) * originalWidth).coerceIn(0f, originalWidth.toFloat())
-            val y2 = ((cy + h / 2f) * originalHeight).coerceIn(0f, originalHeight.toFloat())
-            
-            val boundingBox = RectF(x1, y1, x2, y2)
-            
-            // Filter: buang deteksi yang terlalu kecil (<20px) atau terlalu besar (>80% gambar)
-            val boxWidth = x2 - x1
-            val boxHeight = y2 - y1
-            val boxArea = boxWidth * boxHeight
-            val imageArea = originalWidth * originalHeight
-            val areaRatio = boxArea / imageArea
-            
-            if (boxWidth < 20 || boxHeight < 20 || areaRatio > 0.8f) {
-                continue // Skip deteksi yang tidak masuk akal
+        println("DEBUG SAMPLE OUTPUT:")
+        for (i in 0 until 20) {
+            println("SAMPLE OUTPUT: ${outputArray[i]}")
+        }
+        for (i in 0 until numDetections step 4) {
+
+            val base = i * numChannels
+
+            val cx = outputArray[base + 0]
+            val cy = outputArray[base + 1]
+            val w  = outputArray[base + 2]
+            val h  = outputArray[base + 3]
+            val objectness = outputArray[base + 4]
+
+            var bestClass = 0
+            var bestScore = 0f
+
+            for (c in 0 until numClasses) {
+                val classScore = outputArray[base + 5 + c]
+                if (classScore > bestScore) {
+                    bestScore = classScore
+                    bestClass = c
+                }
             }
-            
-            results.add(DetectionResult(boundingBox, labels[0], confidence))
+
+            val confidence = bestScore
+
+            if (confidence > threshold) {
+
+                detectedAboveThreshold++
+
+                //  convert ke ukuran asli gambar
+                val left = (cx - w / 2) * originalWidth
+                val top = (cy - h / 2) * originalHeight
+                val right = (cx + w / 2) * originalWidth
+                val bottom = (cy + h / 2) * originalHeight
+
+                val boundingBox = RectF(left, top, right, bottom)
+
+                val label = labels[bestClass]
+
+                //  hitung jarak
+                val distance = calculateDistance(boundingBox)
+
+                results.add(
+                    DetectionResult(
+                        boundingBox = boundingBox,
+                        label = label,
+                        confidence = confidence,
+                        distance = distance
+                    )
+                )
+
+                if (enableDebugLogs) {
+                    println("DETECTED: $label (${(confidence * 100).toInt()}%)")
+                }
+            }
         }
-        
-        // 6. Apply Non-Maximum Suppression (NMS) untuk remove overlapping boxes
-        val nmsResults = applyNMS(results, iouThreshold = 0.3f) // Lebih aggressive untuk hapus duplikat
-        
-        if (enableDebugLogs) {
-            println("[ObjectDetector] Raw detections above threshold ($threshold): $detectedAboveThreshold")
-            println("[ObjectDetector] After NMS: ${nmsResults.size} detections")
+
+        // DEBUG WAJIB
+        println("TOTAL DETECTED (raw): $detectedAboveThreshold")
+
+        //  NMS
+        val nmsResults = applyNMS(results, iouThreshold = 0.3f)
+
+        println("AFTER NMS: ${nmsResults.size}")
+
+        // AMBIL TERBESAR (TERDEKAT)
+        val mainObject = nmsResults.maxByOrNull {
+            it.boundingBox.width() * it.boundingBox.height()
         }
-        
-        // 7. Limit jumlah hasil - filter sudah dilakukan di atas, langsung ambil top results
-        return nmsResults
-            .sortedByDescending { it.confidence }
-            .take(maxResults)
+
+        return if (mainObject != null) listOf(mainObject) else emptyList()
     }
     
     /**

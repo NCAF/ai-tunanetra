@@ -197,12 +197,10 @@ fun TrackingIntegrationScreen(
     
     if (showTrackingScreen && userRole != null) {
         // Show tracking screen based on role
-        TrackingScreenByRole(
-            role = userRole!!,
+        TrackingNavigation(
             trackingPreferences = trackingPreferences,
             trackingLocationManager = trackingLocationManager,
-            onNavigateBack = { showTrackingScreen = false },
-            onSpeakText = { /* TODO: TTS */ }
+            onNavigateBack = { showTrackingScreen = false }
         )
     } else {
         // Main screen with button to open tracking

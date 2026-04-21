@@ -5,6 +5,8 @@ import com.example.aplikasi_deteksi_jalan.tracking.data.models.Profile
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.postgrest.from
+import kotlinx.coroutines.delay
+import java.util.UUID
 
 /**
  * AUTH REPOSITORY
@@ -35,63 +37,52 @@ class AuthRepository {
      * 3. Disable "Enable email confirmations"
      * ATAU gunakan email yang sudah di-confirm manual
      */
+
+
     suspend fun signup(
         email: String,
         password: String,
-        fullName: String? = null,
+        name: String? = null,
         role: String = "user"
     ): Result<Profile> {
         return try {
             // 1. Signup ke Supabase Auth
-            val signUpResult = client.auth.signUpWith(Email) {
+            client.auth.signUpWith(Email) {
                 this.email = email
                 this.password = password
             }
-            
-            println("[AuthRepo] 📧 Signup result - User ID: ${signUpResult?.id}")
-            
-            // 2. Check if email confirmation is required
-            val session = client.auth.currentSessionOrNull()
-            if (session == null) {
-                throw Exception("Email confirmation diperlukan. Cek inbox email Anda atau disable email confirmation di Supabase Dashboard (Authentication → Settings → Email Auth)")
-            }
-            
-            // 3. Wait for profile to be created by trigger
-            kotlinx.coroutines.delay(2000)
-            
-            // 4. Get user ID from session
-            val userId = client.auth.currentUserOrNull()?.id 
-                ?: throw Exception("Login failed after signup")
-            
-            // 5. Update role di database
-            val updateResult = client.from("profiles")
-                .update({
-                    set("role", role)
-                }) {
-                    filter {
-                        eq("id", userId)
-                    }
-                }
-            
-            println("[AuthRepo] 📝 Role update executed for: $userId with role: $role")
-            
-            // 6. Wait a bit for update to propagate
-            kotlinx.coroutines.delay(500)
-            
-            // 7. Query profile dari database (fetch fresh data after update)
-            val profile = client.from("profiles")
+            delay(1000)
+            val userId = client.auth.currentUserOrNull()?.id
+                ?: throw Exception("User tidak ditemukan")
+            val invitationCode = if (role == "guardian") {
+                UUID.randomUUID().toString().take(6)
+            } else null
+            println("ROLE MASUK: $role")
+            println("AUTH UID: ${client.auth.currentUserOrNull()?.id}")
+            println("USER ID: $userId")
+            // 2. INSERT ke tabel USERS (bukan profiles lagi)
+            client.from("users").insert(
+                mapOf(
+                    "id" to userId,
+                    "email" to email,
+                    "name" to name,
+                    "role" to role,
+                    "invitation_code" to invitationCode
+                )
+            )
+            kotlinx.coroutines.delay(1000)
+            // 3. ambil data user
+            val user = client.from("users")
                 .select {
-                    filter {
-                        eq("id", userId)
-                    }
+                    filter { eq("id", userId) }
                 }
-                .decodeSingle<Profile>()
-            
-            println("[AuthRepo] ✅ Signup success: ${profile.email}, role: ${profile.role}")
-            Result.success(profile)
-            
+                .decodeList<Profile>()
+                .firstOrNull()
+                ?: throw Exception("User tidak ditemukan")
+
+            Result.success(user)
+
         } catch (e: Exception) {
-            println("[AuthRepo] ❌ Signup error: ${e.message}")
             Result.failure(e)
         }
     }
@@ -104,6 +95,7 @@ class AuthRepository {
      */
     suspend fun login(email: String, password: String): Result<Profile> {
         return try {
+
             // 1. Login ke Supabase Auth
             client.auth.signInWith(Email) {
                 this.email = email
@@ -114,7 +106,7 @@ class AuthRepository {
                 ?: throw Exception("User not found after login")
             
             // 2. Get profile dari database
-            val profile = client.from("profiles")
+            val profile = client.from("users")
                 .select {
                     filter {
                         eq("id", userId)

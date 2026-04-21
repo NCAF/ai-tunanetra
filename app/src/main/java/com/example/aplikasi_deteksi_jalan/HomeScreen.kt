@@ -2,6 +2,7 @@ package com.example.aplikasi_deteksi_jalan
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -28,131 +29,192 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.aplikasi_deteksi_jalan.R
 import com.example.aplikasi_deteksi_jalan.ui.theme.*
+import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import com.example.aplikasi_deteksi_jalan.tracking.data.models.Profile
+import androidx.compose.material.pullrefresh.*
+import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.material.icons.filled.RecordVoiceOver
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun HomeScreen(
-    onNavigateToImageDetection: () -> Unit,
-    onNavigateToRealtimeDetection: () -> Unit,
-    onNavigateToTracking: () -> Unit = {}
+    onNavigateToTextRecognition: () -> Unit,
+    onNavigateToRoadConditionDetection: () -> Unit,
+    onNavigateToTracking: () -> Unit = {},
+    onNavigateToNavigasi: () -> Unit,
+    onLogout: () -> Unit,
+    profile: Profile?
 ) {
-    Column(
+
+    var refreshing by remember { mutableStateOf(false) }
+    println("PROFILE  DI UI: ${profile}")
+    fun refresh() {
+        refreshing = true
+        refreshing = false
+    }
+
+    val pullRefreshState = rememberPullRefreshState(
+        refreshing,
+        { refresh() }
+    )
+
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(SurfaceLight)
-            .verticalScroll(rememberScrollState())
+            .pullRefresh(pullRefreshState)
     ) {
-        // ── Hero Header ──────────────────────────────────────────
-        Box(
+
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(240.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(DarkPrimary, DarkSecondary)
-                    )
-                )
-                .padding(horizontal = 28.dp, vertical = 32.dp)
+                .fillMaxSize()
+                .background(SurfaceLight)
+                .verticalScroll(rememberScrollState())
         ) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Bottom
+
+
+            // ── HERO HEADER ─────────────────────────
+            Box {
+                Text(
+                    "Logout",
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .clickable() { onLogout() }
+                        .padding(16.dp),
+                    color = Color.White
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(240.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(DarkPrimary, DarkSecondary)
+                        )
+                    )
+                    .padding(horizontal = 28.dp, vertical = 32.dp)
             ) {
-                // Badge
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = YellowPrimary.copy(alpha = 0.15f),
-                    modifier = Modifier.padding(bottom = 12.dp)
+
+                Text(
+                    text = "Logout",
+                    color = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .clickable { onLogout() }
+                )
+
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Bottom
                 ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.logo_aitunanetra),
+                        contentDescription = "Logo AI Tunanetra",
+                        modifier = Modifier
+                            .size(80.dp)
+                            .padding(bottom = 16.dp)
+                    )
+
                     Text(
-                        text = "  AI-Powered  ",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = YellowPrimary,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                        text = "Road Detection",
+                        fontSize = 34.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White
+                    )
+
+                    Text(
+                        text = "Deteksi hambatan secara cerdas",
+                        fontSize = 14.sp,
+                        color = Color.White.copy(alpha = 0.6f)
                     )
                 }
-                Image(
-                    painter = painterResource(id = R.drawable.logo_aitunanetra),
-                    contentDescription = "Logo AI Tunanetra",
+            }
+
+            // INVITATION CODE
+            if (profile?.role == "guardian") {
+                println("ini guardian")
+                Card(
                     modifier = Modifier
-                        .size(60.dp)
-                        .padding(bottom = 16.dp),
-                    contentScale = ContentScale.Fit
-                )
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF207))
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text("Kode Anda", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = profile.invitationCode ?: "-",
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = DarkPrimary
+                        )
+                        Text(
+                            text = "Bagikan ke user untuk terhubung",
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+
+            Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+
+                Spacer(modifier = Modifier.height(16.dp))
+
                 Text(
-                    text = "Road Detection",
-                    fontSize = 34.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
-                    lineHeight = 38.sp
+                    text = "Pilih Fitur",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
                 )
-                Text(
-                    text = "Deteksi jalan berlubang secara cerdas",
-                    fontSize = 14.sp,
-                    color = Color.White.copy(alpha = 0.6f),
-                    modifier = Modifier.padding(top = 4.dp)
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                FeatureCard(
+                    title = "Deteksi Kondisi Jalan",
+                    description = "Scan langsung dengan kamera",
+                    icon = Icons.Filled.Camera,
+                    isPrimary = true,
+                    onClick = onNavigateToRoadConditionDetection
                 )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                FeatureCard(
+                    title = "Text Reader",
+                    description = "Arahkan kamera untuk dibacakan",
+                    icon = Icons.Filled.RecordVoiceOver,
+                    isPrimary = false,
+                    onClick = onNavigateToTextRecognition
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                FeatureCard(
+                    title = "Navigasi Panduan Jalan",
+                    description = "Panduan arah tunanetra",
+                    icon = Icons.Filled.Navigation,
+                    isPrimary = false,
+                    onClick = onNavigateToNavigasi
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                TrackingCard(onClick = onNavigateToTracking)
+
+                Spacer(modifier = Modifier.height(32.dp))
             }
         }
 
-        // ── Section: Pilih Metode ────────────────────────────────
-        Column(
-            modifier = Modifier.padding(horizontal = 20.dp)
-        ) {
-            Spacer(modifier = Modifier.height(24.dp))
 
-            Text(
-                text = "Pilih Metode Deteksi",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = DarkSecondary
-            )
-            Text(
-                text = "Gunakan kamera langsung atau upload foto dari galeri",
-                fontSize = 13.sp,
-                color = TextSecondary,
-                modifier = Modifier.padding(top = 2.dp, bottom = 16.dp)
-            )
-
-            // Card: Real-time Detection (primary)
-            FeatureCard(
-                title = "Deteksi Real-time",
-                description = "Scan jalan berlubang langsung\nmenggunakan kamera perangkat",
-                icon = Icons.Filled.Camera,
-                isPrimary = true,
-                onClick = onNavigateToRealtimeDetection
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Card: Upload Gambar
-            FeatureCard(
-                title = "Upload Gambar",
-                description = "Analisis foto dari galeri\natau file manager",
-                icon = Icons.Filled.Image,
-                isPrimary = false,
-                onClick = onNavigateToImageDetection
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Text(
-                text = "Fitur Lainnya",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = DarkSecondary
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Card: Tracking Lokasi
-            TrackingCard(onClick = onNavigateToTracking)
-
-            Spacer(modifier = Modifier.height(32.dp))
-        }
+        PullRefreshIndicator(
+            refreshing,
+            pullRefreshState,
+            Modifier.align(Alignment.TopCenter)
+        )
     }
 }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FeatureCard(

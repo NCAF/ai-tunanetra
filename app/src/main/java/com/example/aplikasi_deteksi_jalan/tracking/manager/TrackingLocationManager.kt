@@ -32,7 +32,7 @@ class TrackingLocationManager(private val context: Context) {
     
     private val fusedLocationClient: FusedLocationProviderClient =
         LocationServices.getFusedLocationProviderClient(context)
-    
+    private var lastSendTime = 0L
     // Coroutine scope dengan SupervisorJob (crash tracking tidak crash AI)
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     
@@ -52,7 +52,7 @@ class TrackingLocationManager(private val context: Context) {
         Priority.PRIORITY_HIGH_ACCURACY, // HIGH untuk real-time updates seperti debug
         5_000L // Update setiap 5 detik
     ).apply {
-        setMinUpdateDistanceMeters(5f) // Update jika bergerak >= 5 meter (very sensitive)
+        setMinUpdateDistanceMeters(0f) // Update jika bergerak >= 5 meter (very sensitive)
         setGranularity(Granularity.GRANULARITY_FINE) // FINE untuk akurasi
         setWaitForAccurateLocation(false) // Tidak tunggu GPS akurat
         setMaxUpdateDelayMillis(10_000L) // Max 10 detik delay
@@ -243,30 +243,31 @@ class TrackingLocationManager(private val context: Context) {
      * THREAD: Dipanggil di main thread, tapi proses di IO thread
      */
     private fun handleLocationUpdate(location: Location) {
-        // Notify UI of location change in real-time (5m sensitivity)
+
+
         println("[TrackingLocation] 🔔 Calling onLocationChanged callback...")
         onLocationChanged?.invoke(location.latitude, location.longitude, location.accuracy)
         println("[TrackingLocation] ✅ Callback invoked for: ${location.latitude}, ${location.longitude}")
-        
+
         println("[TrackingLocation] 📍 New location: ${location.latitude}, ${location.longitude}")
         println("[TrackingLocation] 📏 Accuracy: ${location.accuracy}m")
-        
-        // CHECK DISTANCE: Upload jika bergerak >= 100 meter
-        if (lastKnownLocation != null) {
-            val distance = lastKnownLocation!!.distanceTo(location)
-            if (distance >= 100f) {
-                println("[TrackingLocation] 📏 Distance: ${distance}m - UPLOAD TRIGGERED")
-                scope.launch {
-                    uploadLocationToSupabase(location)
-                }
-            } else {
-                println("[TrackingLocation] ⏭️ Distance: ${distance}m < 100m - Skipped (waiting for timer or 100m)")
+
+        val now = System.currentTimeMillis()
+
+        // 🔥 KIRIM SETIAP 5 DETIK (BUKAN DISTANCE)
+        if (now - lastSendTime > 5000) {
+            println("[TrackingLocation] 🚀 SEND LOCATION TO SUPABASE")
+
+            scope.launch {
+                uploadLocationToSupabase(location)
             }
+
+            lastSendTime = now
         } else {
-            println("[TrackingLocation] 🆕 First location received - will upload on 100m or 10min timer")
+            println("[TrackingLocation] ⏳ Skip send (interval belum cukup)")
         }
-        
-        // Update last known location for next comparison
+
+        // tetap simpan terakhir
         lastKnownLocation = location
     }
     
@@ -295,14 +296,17 @@ class TrackingLocationManager(private val context: Context) {
                 latitude = location.latitude,
                 longitude = location.longitude,
                 accuracy = location.accuracy,
-                trackingEnabled = true
+                trackingEnabled = true,
+                updatedAt = java.time.Instant.now().toString()
             )
             
             println("[TrackingLocation] 📊 Data to upsert: userId=$userId, lat=${location.latitude}, lng=${location.longitude}, accuracy=${location.accuracy}, trackingEnabled=true")
             
             // UPSERT to Supabase (conflict on user_id = update)
             SupabaseClientManager.client.from("location_current")
-                .upsert(locationData)
+                .upsert(locationData) {
+                    onConflict = "user_id"
+                }
             
             println("[TrackingLocation] ✅ Location uploaded successfully")
             
@@ -323,7 +327,9 @@ class TrackingLocationManager(private val context: Context) {
      * 
      * THREAD: IO thread (suspend function)
      */
-    suspend fun getLastKnownLocation(): Location? = withContext(Dispatchers.IO) {
+    suspend fun getLastKnownLocation(): Location? = withContext(Dispatchers.IO) @androidx.annotation.RequiresPermission(
+        allOf = [android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION]
+    ) {
         if (!hasLocationPermission()) {
             println("[TrackingLocation] ❌ No permission to get last location")
             return@withContext null

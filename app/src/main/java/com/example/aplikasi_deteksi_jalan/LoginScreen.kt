@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.aplikasi_deteksi_jalan.R
+import com.example.aplikasi_deteksi_jalan.tracking.data.models.Profile
 import com.example.aplikasi_deteksi_jalan.ui.theme.YellowPrimary
 import com.example.aplikasi_deteksi_jalan.ui.theme.YellowSecondary
 import com.example.aplikasi_deteksi_jalan.ui.theme.DarkPrimary
@@ -40,7 +41,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
-    onLoginSuccess: () -> Unit,
+    onLoginSuccess: (Profile) -> Unit,
     onNavigateToRegister: () -> Unit
 ) {
     val context = LocalContext.current
@@ -217,7 +218,7 @@ fun LoginScreen(
                                             onSuccess = { profile ->
                                                 trackingPreferences.saveLoginState(true, profile.id, profile.email)
                                                 trackingPreferences.saveUserRole(profile.role)
-                                                onLoginSuccess()
+                                                onLoginSuccess(profile)
                                             },
                                             onFailure = { error ->
                                                 errorMessage = error.message ?: "Login gagal"

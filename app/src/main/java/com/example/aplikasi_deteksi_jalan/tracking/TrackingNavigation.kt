@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
+import androidx.navigation.NavType
+import androidx.navigation.compose.*
+import androidx.navigation.navArgument
+import com.example.aplikasi_deteksi_jalan.tracking.data.models.Profile
 import com.example.aplikasi_deteksi_jalan.tracking.data.repository.AuthRepository
 import com.example.aplikasi_deteksi_jalan.tracking.manager.TrackingLocationManager
 import com.example.aplikasi_deteksi_jalan.tracking.manager.TrackingPreferences
@@ -16,26 +16,15 @@ import com.example.aplikasi_deteksi_jalan.tracking.presentation.GuardianMapDetai
 import com.example.aplikasi_deteksi_jalan.tracking.ui.GuardianMonitorScreen
 import com.example.aplikasi_deteksi_jalan.tracking.ui.UserTrackingScreen
 import kotlinx.coroutines.launch
-
-/**
- * TRACKING NAVIGATION
- * 
- * Handle routing berdasarkan role user:
- * - role = "user" → UserTrackingScreen
- * - role = "guardian" → GuardianMonitorScreen
- * 
- * FLOW:
- * 1. Check user logged in?
- * 2. Get user role dari database
- * 3. Navigate ke screen sesuai role
- */
-
+import androidx.compose.ui.platform.LocalContext
+import com.example.aplikasi_deteksi_jalan.ProfilePreferences
 sealed class TrackingRoute(val route: String) {
     object Login : TrackingRoute("login")
     object UserTracking : TrackingRoute("user_tracking")
     object GuardianMonitor : TrackingRoute("guardian_monitor")
     object MapDetail : TrackingRoute("map_detail/{userId}/{userName}") {
-        fun createRoute(userId: String, userName: String) = "map_detail/$userId/$userName"
+        fun createRoute(userId: String, userName: String) =
+            "map_detail/$userId/$userName"
     }
 }
 
@@ -43,50 +32,45 @@ sealed class TrackingRoute(val route: String) {
 fun TrackingNavigation(
     trackingPreferences: TrackingPreferences,
     trackingLocationManager: TrackingLocationManager,
-    onNavigateBack: () -> Unit,
-    onSpeakText: (String) -> Unit = {}
+    onNavigateBack: () -> Unit
 ) {
     val navController = rememberNavController()
     val authRepository = remember { AuthRepository() }
     val scope = rememberCoroutineScope()
-    
-    // Determine initial route based on role
+
     var startDestination by remember { mutableStateOf<String?>(null) }
-    
+    val context = LocalContext.current
+
+    var currentProfile by remember {
+        mutableStateOf(ProfilePreferences.getProfile(context))
+    }
+
     LaunchedEffect(Unit) {
         scope.launch {
             val isLoggedIn = authRepository.isLoggedIn()
+
             if (!isLoggedIn) {
-                // Not logged in, navigate back or show login
                 startDestination = TrackingRoute.Login.route
                 return@launch
             }
-            
-            // Get user profile to determine role
-            val profileResult = authRepository.getCurrentProfile()
-            if (profileResult.isSuccess) {
-                val profile = profileResult.getOrNull()
-                val role = profile?.role ?: "user"
-                
-                // Save to preferences for quick access
-                trackingPreferences.userRole = role
-                trackingPreferences.userId = profile?.id
-                trackingPreferences.userEmail = profile?.email
-                
-                // Navigate based on role
-                startDestination = when (role) {
-                    "guardian" -> TrackingRoute.GuardianMonitor.route
-                    else -> TrackingRoute.UserTracking.route
-                }
-            } else {
-                startDestination = TrackingRoute.Login.route
+            val localProfile = ProfilePreferences.getProfile(context)
+            currentProfile = localProfile
+
+            val role = localProfile?.role ?: "user"
+
+            trackingPreferences.userRole = role
+            trackingPreferences.userId = localProfile?.id
+            trackingPreferences.userEmail = localProfile?.email
+
+            startDestination = when (role) {
+                "guardian" -> TrackingRoute.GuardianMonitor.route
+                else -> TrackingRoute.UserTracking.route
             }
         }
     }
-    
-    // Wait until role is determined
+
+    // Loading
     if (startDestination == null) {
-        // Loading screen
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
@@ -95,78 +79,57 @@ fun TrackingNavigation(
         }
         return
     }
-    
+
     NavHost(
         navController = navController,
         startDestination = startDestination!!
     ) {
+
+        // ================= USER =================
         composable(TrackingRoute.UserTracking.route) {
             UserTrackingScreen(
+                profile = currentProfile, // 🔥 FIX
                 trackingPreferences = trackingPreferences,
                 trackingLocationManager = trackingLocationManager,
                 onNavigateBack = onNavigateBack,
-                onSpeakText = onSpeakText
+                onLogout = {
+                    onNavigateBack()
+                }
             )
         }
-        
+
+        // ================= GUARDIAN =================
         composable(TrackingRoute.GuardianMonitor.route) {
             GuardianMonitorScreen(
-                onNavigateBack = onNavigateBack,
-                onSpeakText = onSpeakText
+                profile = currentProfile,
+                onNavigateBack = onNavigateBack
             )
         }
-        
+
+        // ================= MAP DETAIL =================
         composable(
             route = TrackingRoute.MapDetail.route,
             arguments = listOf(
-                androidx.navigation.navArgument("userId") { type = androidx.navigation.NavType.StringType },
-                androidx.navigation.navArgument("userName") { type = androidx.navigation.NavType.StringType }
+                navArgument("userId") { type = NavType.StringType },
+                navArgument("userName") { type = NavType.StringType }
             )
         ) { backStackEntry ->
+
             val userId = backStackEntry.arguments?.getString("userId") ?: ""
             val userName = backStackEntry.arguments?.getString("userName") ?: "User"
+
             GuardianMapDetailScreen(
                 userId = userId,
                 userName = userName,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
-        
+
+        // ================= LOGIN =================
         composable(TrackingRoute.Login.route) {
-            // TODO: Implement login screen or navigate back
-            // For now, just navigate back
             LaunchedEffect(Unit) {
                 onNavigateBack()
             }
-        }
-    }
-}
-
-/**
- * HELPER: Get screen based on role (tanpa navigation)
- */
-@Composable
-fun TrackingScreenByRole(
-    role: String,
-    trackingPreferences: TrackingPreferences,
-    trackingLocationManager: TrackingLocationManager,
-    onNavigateBack: () -> Unit,
-    onSpeakText: (String) -> Unit = {}
-) {
-    when (role.lowercase()) {
-        "guardian" -> {
-            GuardianMonitorScreen(
-                onNavigateBack = onNavigateBack,
-                onSpeakText = onSpeakText
-            )
-        }
-        else -> { // "user" or default
-            UserTrackingScreen(
-                trackingPreferences = trackingPreferences,
-                trackingLocationManager = trackingLocationManager,
-                onNavigateBack = onNavigateBack,
-                onSpeakText = onSpeakText
-            )
         }
     }
 }

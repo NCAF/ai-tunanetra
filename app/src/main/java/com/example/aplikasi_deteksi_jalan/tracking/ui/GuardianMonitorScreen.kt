@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -43,6 +44,7 @@ import java.util.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GuardianMonitorScreen(
+    profile : Profile?,
     onNavigateBack: () -> Unit,
     onLogout: () -> Unit = {},
     onSpeakText: (String) -> Unit = {},
@@ -51,7 +53,9 @@ fun GuardianMonitorScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val locationRepository = remember { LocationRepository() }
-    val guardianRepository = remember { GuardianRepository() }
+    val guardianRepository = remember(profile) {
+        profile?.let { GuardianRepository(it) }
+    }
     val trackingPreferences = remember { TrackingPreferences(context) }
     
     // State
@@ -61,10 +65,10 @@ fun GuardianMonitorScreen(
     var isRealtimeActive by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var lastRefreshTime by remember { mutableStateOf<Long>(0L) }
-    
+    val repo = guardianRepository ?: return
     // Load initial data
     LaunchedEffect(Unit) {
-        loadLocations(locationRepository, guardianRepository) { locations, profiles ->
+        loadLocations(locationRepository, repo) { locations, profiles ->
             userLocations = locations
             userProfiles = profiles
             lastRefreshTime = System.currentTimeMillis()
@@ -147,7 +151,7 @@ fun GuardianMonitorScreen(
                         onClick = {
                             scope.launch {
                                 isLoading = true
-                                loadLocations(locationRepository, guardianRepository) { locations, profiles ->
+                                loadLocations(locationRepository, repo) { locations, profiles ->
                                     userLocations = locations
                                     userProfiles = profiles
                                     lastRefreshTime = System.currentTimeMillis()
@@ -177,7 +181,7 @@ fun GuardianMonitorScreen(
                             contentDescription = "Keluar dari akun"
                         }
                     ) {
-                        Icon(Icons.Default.ExitToApp, "Logout")
+                        Icon(Icons.Default.ExitToApp, "Kembali")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -406,151 +410,136 @@ private fun UserLocationCard(
     userProfile: Profile?,
     onOpenMap: (Double, Double) -> Unit
 ) {
-    ElevatedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White // 🔥 WAJIB putih biar kontras
+        ),
+        elevation = CardDefaults.cardElevation(6.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            // User info
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+
+            // 🔥 HEADER
+            Row(verticalAlignment = Alignment.CenterVertically) {
+
+                // 🟢 Avatar
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(Color(0xFF4CAF50), RoundedCornerShape(50)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = userProfile?.name?.take(1)?.uppercase() ?: "?",
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = userProfile?.email ?: "Pengguna",
+                        text = userProfile?.name ?: "Pengguna",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.semantics {
-                            contentDescription = "Pengguna: ${userProfile?.email ?: "memuat"}"
-                        }
+                        color = Color.Black // 🔥 FIX KONTRAS
                     )
-                    if (userProfile?.fullName != null) {
-                        Text(
-                            text = userProfile.fullName!!,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+
+                    Text(
+                        text = userProfile?.email ?: "-",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.DarkGray
+                    )
                 }
-                
-                // Status indicator
-                if (location.trackingEnabled) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.tertiaryContainer,
-                        shape = MaterialTheme.shapes.small
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .background(
-                                        MaterialTheme.colorScheme.tertiary,
-                                        shape = MaterialTheme.shapes.small
-                                    )
+
+                // 🔥 STATUS ONLINE
+                val isOnline = location.updatedAt?.let {
+                    val last = System.currentTimeMillis() - parseTime(it)
+                    last < 10000
+                } ?: false
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .background(
+                                if (isOnline) Color(0xFF4CAF50) else Color.Gray,
+                                shape = RoundedCornerShape(50)
                             )
-                            Text(
-                                "Aktif",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                        }
-                    }
-                }
-            }
-            
-            Spacer(modifier = Modifier.height(12.dp))
-            
-            Divider()
-            
-            Spacer(modifier = Modifier.height(12.dp))
-            
-            // Location info
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Latitude
-                Column(modifier = Modifier.weight(1f)) {
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        "Latitude",
+                        if (isOnline) "Online" else "Offline",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        "%.6f".format(location.latitude),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.semantics {
-                            contentDescription = "Latitude: ${location.latitude}"
-                        }
-                    )
-                }
-                
-                // Longitude
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "Longitude",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        "%.6f".format(location.longitude),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.semantics {
-                            contentDescription = "Longitude: ${location.longitude}"
-                        }
+                        color = Color.Black
                     )
                 }
             }
-            
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Divider(color = Color.LightGray)
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 📍 LOKASI
+            Text(
+                "Lokasi",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.Gray
+            )
+
+            Text(
+                "Lat: %.5f".format(location.latitude),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.Black
+            )
+
+            Text(
+                "Lng: %.5f".format(location.longitude),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.Black
+            )
+
             Spacer(modifier = Modifier.height(8.dp))
-            
-            // Accuracy & Update time
+
+            // ⏱️ INFO TAMBAHAN
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                location.accuracy?.let { acc ->
+                location.accuracy?.let {
                     Text(
-                        "Akurasi: ±${acc.toInt()}m",
+                        "±${it.toInt()}m",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = Color.DarkGray
                     )
                 }
-                
-                location.updatedAt?.let { time ->
+
+                location.updatedAt?.let {
                     Text(
-                        formatTimeShort(time),
+                        formatTimeShort(it),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = Color.DarkGray
                     )
                 }
             }
-            
-            Spacer(modifier = Modifier.height(12.dp))
-            
-            // Action button
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // 🔘 BUTTON
             Button(
                 onClick = { onOpenMap(location.latitude, location.longitude) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics {
-                        contentDescription = "Buka di peta"
-                    }
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF4CAF50) // 🔥 hijau biar kontras
+                )
             ) {
-                Icon(Icons.Default.LocationOn, contentDescription = null)
+                Icon(Icons.Default.Map, contentDescription = null, tint = Color.White)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Buka di Peta")
+                Text("Lihat di Peta", color = Color.White)
             }
         }
     }
@@ -566,16 +555,17 @@ private suspend fun loadLocations(
 ) {
     val locationsResult = locationRepository.getMonitoredUsersLocations()
     val locations = locationsResult.getOrNull() ?: emptyList()
-    
-    // Load profiles for each user
+
     val profiles = mutableMapOf<String, Profile>()
+
     locations.forEach { location ->
-        val profileResult = guardianRepository.getGuardianProfile(location.userId)
-        profileResult.getOrNull()?.let { profile ->
-            profiles[location.userId] = profile
+        val profile: Profile? = guardianRepository.getProfileById(location.userId)
+        profile?.let {
+            profiles[location.userId] = it
         }
+
     }
-    
+
     onLoaded(locations, profiles)
 }
 
@@ -598,5 +588,13 @@ private fun formatTimeShort(isoTime: String): String {
         outputFormat.format(date ?: Date())
     } catch (e: Exception) {
         "N/A"
+    }
+}
+private fun parseTime(iso: String): Long {
+    return try {
+        val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault())
+        sdf.parse(iso.substring(0, 19))?.time ?: 0L
+    } catch (e: Exception) {
+        0L
     }
 }

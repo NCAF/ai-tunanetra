@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.example.aplikasi_deteksi_jalan.tracking.data.models.Profile
 import com.example.aplikasi_deteksi_jalan.tracking.data.models.UserLocation
 import com.example.aplikasi_deteksi_jalan.tracking.data.repository.GuardianRepository
 import com.example.aplikasi_deteksi_jalan.tracking.data.repository.LocationRepository
@@ -44,13 +45,13 @@ import kotlinx.coroutines.delay
 
 /**
  * GUARDIAN MONITOR SCREEN WITH OPENSTREETMAP
- * 
+ *
  * Guardian bisa:
  * 1. Lihat lokasi semua user yang sudah approve di MAP (OpenStreetMap)
  * 2. Toggle antara Map view dan List view
  * 3. Klik marker untuk detail
  * 4. Real-time location updates via Supabase Realtime
- * 
+ *
  * OPENSTREETMAP:
  * - Library: OSMDroid 6.1.18
  * - No API key needed (free & open source)
@@ -59,6 +60,7 @@ import kotlinx.coroutines.delay
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GuardianMonitorScreenWithOSM(
+    profile: Profile?,
     onNavigateBack: () -> Unit = {},
     onLogout: () -> Unit = {},
     onNavigateToMapDetail: (userId: String, userEmail: String) -> Unit = { _, _ -> },
@@ -66,11 +68,14 @@ fun GuardianMonitorScreenWithOSM(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    
+
     val trackingPreferences = remember { TrackingPreferences(context) }
-    val guardianRepository = remember { GuardianRepository() }
+    val guardianRepository = remember(profile) {
+        profile?.let { GuardianRepository(it) }
+    }
+
     val locationRepository = remember { LocationRepository() }
-    
+
     var userLocations by remember { mutableStateOf<List<UserLocation>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -78,13 +83,13 @@ fun GuardianMonitorScreenWithOSM(
     var pendingRequests by remember { mutableStateOf<List<com.example.aplikasi_deteksi_jalan.tracking.data.models.Guardian>>(emptyList()) }
     var pendingProfiles by remember { mutableStateOf<Map<String, com.example.aplikasi_deteksi_jalan.tracking.data.models.Profile>>(emptyMap()) }
     var activeTab by remember { mutableStateOf(0) } // 0 = Pending, 1 = Aktif
-    
+
     val guardianId = trackingPreferences.userId
-    
+    val repo = guardianRepository ?: return
     // Initialize OSMDroid configuration
     LaunchedEffect(Unit) {
         Configuration.getInstance().userAgentValue = context.packageName
-        
+
         // Fetch guardian profile with invitation code
         if (guardianId != null) {
             coroutineScope.launch {
@@ -98,18 +103,18 @@ fun GuardianMonitorScreenWithOSM(
             }
         }
     }
-    
+
     // Fetch pending requests
     LaunchedEffect(guardianId) {
         if (guardianId != null) {
             coroutineScope.launch {
                 try {
-                    val result = guardianRepository.getPendingRequestsForGuardian(guardianId)
+                    val result = repo.getPendingRequestsForGuardian(guardianId)
                     if (result.isSuccess) {
                         val requests = result.getOrNull() ?: emptyList()
                         pendingRequests = requests
                         println("[GuardianOSM] 📋 Pending requests: ${requests.size}")
-                        
+
                         // Fetch profiles untuk setiap pending request
                         val profiles = mutableMapOf<String, com.example.aplikasi_deteksi_jalan.tracking.data.models.Profile>()
                         requests.forEach { request ->
@@ -128,7 +133,7 @@ fun GuardianMonitorScreenWithOSM(
             }
         }
     }
-    
+
     // Reload data when tab changes (to refresh approved users)
     LaunchedEffect(activeTab) {
         if (activeTab == 1 && guardianId != null) {
@@ -148,7 +153,7 @@ fun GuardianMonitorScreenWithOSM(
             }
         }
     }
-    
+
     // Fetch approved users
     LaunchedEffect(guardianId) {
         if (guardianId != null) {
@@ -156,7 +161,7 @@ fun GuardianMonitorScreenWithOSM(
                 try {
                     val approvedUsers = guardianRepository.getApprovedUsers(guardianId)
                     println("[GuardianOSM] 👥 Approved users: ${approvedUsers.size}")
-                    
+
                     if (approvedUsers.isNotEmpty()) {
                         // Get locations for approved users
                         val userIds = approvedUsers.map { it.userId }
@@ -182,7 +187,7 @@ fun GuardianMonitorScreenWithOSM(
             }
         }
     }
-    
+
     // POLLING LOCATIONS EVERY 5 SECONDS
     // Get latest locations tanpa perlu WebSocket
     LaunchedEffect(guardianId, activeTab) {
@@ -191,7 +196,7 @@ fun GuardianMonitorScreenWithOSM(
                 try {
                     val approvedUsers = guardianRepository.getApprovedUsers(guardianId)
                     val userIds = approvedUsers.map { it.userId }
-                    
+
                     while (true) {
                         if (userIds.isNotEmpty()) {
                             try {
@@ -213,7 +218,7 @@ fun GuardianMonitorScreenWithOSM(
             }
         }
     }
-    
+
     Scaffold(
         topBar = {
             if (!hideTopBar) {
@@ -242,7 +247,7 @@ fun GuardianMonitorScreenWithOSM(
                                 contentColor = DarkPrimary
                             )
                         ) {
-                            Text("Logout", style = MaterialTheme.typography.labelMedium)
+                            Text("Kembali", style = MaterialTheme.typography.labelMedium)
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -293,13 +298,13 @@ fun GuardianMonitorScreenWithOSM(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            guardianInvitationCode ?: "Loading...",
+                           profile?.invitationCode?.trim()?.uppercase() ?: "Loading...",
                             style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    
+
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = "Copy code",
@@ -308,7 +313,7 @@ fun GuardianMonitorScreenWithOSM(
                     )
                 }
             }
-            
+
             // TAB BUTTONS
             Row(
                 modifier = Modifier
@@ -329,7 +334,7 @@ fun GuardianMonitorScreenWithOSM(
                         color = if (activeTab == 0) Color.White else DarkSecondary
                     )
                 }
-                
+
                 Button(
                     onClick = { activeTab = 1 },
                     modifier = Modifier.weight(1f),
@@ -343,7 +348,7 @@ fun GuardianMonitorScreenWithOSM(
                     )
                 }
             }
-            
+
             // CONTENT
             Box(
                 modifier = Modifier
@@ -398,7 +403,7 @@ fun GuardianMonitorScreenWithOSM(
                                                 color = TextSecondary
                                             )
                                             Spacer(modifier = Modifier.height(8.dp))
-                                            
+
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 horizontalArrangement = Arrangement.spacedBy(8.dp)

@@ -10,9 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.aplikasi_deteksi_jalan.tracking.data.models.UserLocation
 import java.text.SimpleDateFormat
 import java.util.*
@@ -55,19 +56,17 @@ fun LocationListItem(
     userLocation: UserLocation,
     onItemClick: (userId: String, userEmail: String) -> Unit = { _, _ -> }
 ) {
-    val context = LocalContext.current
-    
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable {
-                // Click to open map detail page
-                println("[LocationListItem] 🗺️ User card clicked - opening map for user ${userLocation.userId}")
+                println("[LocationListItem] 🗺️ Click user ${userLocation.userId}")
                 onItemClick(userLocation.userId, userLocation.userEmail)
             },
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(6.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = Color.White
         )
     ) {
         Column(
@@ -75,94 +74,105 @@ fun LocationListItem(
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            // User Email Header
+
+            // 🔥 HEADER
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = userLocation.userEmail,
+                        text = userLocation.userName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = Color.Black // 🔥 FIX
+                    )
+
+                    Text(
+                        text = "User aktif",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.Gray
                     )
                 }
-                
+
+                // 📍 ICON
                 Box(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
+                        .background(Color(0xFF4CAF50)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "📍",
-                        fontSize = MaterialTheme.typography.headlineLarge.fontSize
-                    )
+                    Text("📍", fontSize = 22.sp)
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(12.dp))
-            
-            // Coordinates Section
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-                ),
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp)
-                ) {
-                    Text(
-                        text = "📌 Koordinat",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Lat: ${String.format("%.8f", userLocation.latitude)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "Lng: ${String.format("%.8f", userLocation.longitude)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-            
+
+            Divider(color = Color.LightGray)
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 📍 KOORDINAT
+            Text(
+                "Koordinat",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.Gray
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                "Lat: ${"%.5f".format(userLocation.latitude)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.Black
+            )
+
+            Text(
+                "Lng: ${"%.5f".format(userLocation.longitude)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.Black
+            )
+
             Spacer(modifier = Modifier.height(8.dp))
-            
-            // Accuracy
+
+            // 🔥 INFO BAWAH
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "📡 Akurasi: ${userLocation.accuracy?.toInt() ?: 0}m",
+                    "±${userLocation.accuracy?.toInt() ?: 0}m",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color.DarkGray
                 )
-                
+
                 Text(
-                    text = "🕐 ${formatTimestamp(userLocation.timestamp)}",
+                    formatTimestamp(userLocation.timestamp),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color.DarkGray
                 )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 🔘 BUTTON
+            Button(
+                onClick = {
+                    onItemClick(userLocation.userId, userLocation.userEmail)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF4CAF50)
+                )
+            ) {
+                Text("Lihat di Peta", color = Color.White)
             }
         }
     }
 }
-
 /**
  * FORMAT TIMESTAMP to relative time
  */
