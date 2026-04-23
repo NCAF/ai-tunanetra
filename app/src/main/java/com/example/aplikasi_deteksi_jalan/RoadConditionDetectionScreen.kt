@@ -38,6 +38,7 @@ import com.google.accompanist.permissions.rememberPermissionState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
+import com.example.aplikasi_deteksi_jalan.utils.toBitmap
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
@@ -53,7 +54,7 @@ fun RoadConditionDetectionScreen(
     )
     
     var detectionResults by remember { mutableStateOf<List<DetectionResult>>(emptyList()) }
-    val objectDetector = remember { ObjectDetectorHelper(context, useOptimizedSize = true) }
+    val objectDetector = remember { HoleDetectorHelper(context, useOptimizedSize = true) }
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
     
     // TTS State
@@ -127,7 +128,7 @@ fun RoadConditionDetectionScreen(
                 .padding(paddingValues)
         ) {
             if (cameraPermissionState.status.isGranted) {
-                CameraPreview(
+                RoadConditionCameraPreview(
     onDetectionResults = { results ->
 
                         // Update detection results - selalu update (termasuk empty untuk clear)
@@ -165,8 +166,8 @@ fun RoadConditionDetectionScreen(
                             val distance = bestDetection.distance ?: 0f
                             val area = bestDetection.boundingBox.width() * bestDetection.boundingBox.height()
 
-                            if (confidence < 0.1f) return@CameraPreview
-                            if (area < 5000f) return@CameraPreview
+                            if (confidence < 0.1f) return@RoadConditionCameraPreview
+                            if (area < 5000f) return@RoadConditionCameraPreview
                             // rate limit global
                             if (currentTime - lastAlertTime > 4000) {
 
@@ -363,9 +364,9 @@ fun RoadConditionDetectionScreen(
 }
 
 @Composable
-fun CameraPreview(
+fun RoadConditionCameraPreview(
     onDetectionResults: (List<DetectionResult>) -> Unit,
-    objectDetector: ObjectDetectorHelper,
+    objectDetector: HoleDetectorHelper,
     cameraExecutor: java.util.concurrent.ExecutorService,
     lastInferenceTime: Long,
     minInferenceInterval: Long,
@@ -447,7 +448,7 @@ fun CameraPreview(
 // Optimasi untuk realtime - SANGAT cepat
 private fun processImageFast(
     imageProxy: ImageProxy,
-    objectDetector: ObjectDetectorHelper,
+    objectDetector: HoleDetectorHelper,
     onDetectionResults: (List<DetectionResult>) -> Unit
 ) {
     try {
@@ -487,7 +488,7 @@ private fun processImageFast(
 
 private suspend fun processImage(
     imageProxy: ImageProxy,
-    objectDetector: ObjectDetectorHelper,
+    objectDetector: HoleDetectorHelper,
     onDetectionResults: (List<DetectionResult>) -> Unit
 ) {
     withContext(Dispatchers.Default) {
@@ -535,12 +536,7 @@ private suspend fun processImage(
     }
 }
 
-private fun ImageProxy.toBitmap(): Bitmap {
-    val buffer = planes[0].buffer
-    val bytes = ByteArray(buffer.remaining())
-    buffer.get(bytes)
-    return android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-}
+
 
 private fun rotateBitmap(bitmap: Bitmap, degrees: Float): Bitmap {
     val matrix = Matrix()

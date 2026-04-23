@@ -21,9 +21,9 @@ data class DetectionResult(
  * Format output: (1, 5, 8400) -> perlu transpose jadi (8400, 5)
  * Format deteksi: [cx, cy, w, h, confidence]
  */
-class ObjectDetectorHelper(
+class HoleDetectorHelper(
     private val context: Context,
-    private val modelName: String = "model_jalan.tflite",
+    private val modelName: String = "model_lubang_jalan.tflite",
     private val threshold: Float = 0.1f,
     private val maxResults: Int = 5,
     private val useOptimizedSize: Boolean = true
