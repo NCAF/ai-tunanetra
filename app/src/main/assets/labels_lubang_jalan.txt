@@ -1,0 +1,3 @@
+lubang_jalan
+lubang_usb
+lubang_kecil
