@@ -118,30 +118,26 @@ fun NavigasiScreen(onBack: () -> Unit) {
                             }
                         }
 
-                        // ================= FILTER =================
-                        val obstacles = results.filter { it.label == "hambatan" }
-                        val safeZones = results.filter { it.label == "jalur_aman" }
-
-                        // ================= PRIORITAS =================
-                        val finalDetection = obstacles.maxByOrNull {
+                        // ================= AMBIL HAMBATAN TERDEKAT =================
+                        val closest = results.maxByOrNull {
                             it.boundingBox.width() * it.boundingBox.height()
                         }
 
-                        // reset dulu biar gak stuck
-                        detectionResults = emptyList()
-
-                        if (finalDetection != null) {
-                            detectionResults = listOf(finalDetection)
+                        val obstacle = results.maxByOrNull {
+                            it.boundingBox.width() * it.boundingBox.height()
                         }
 
+                        detectionResults = emptyList()
 
+                        if (obstacle != null) {
+                            detectionResults = listOf(obstacle)
+                        }
 
-                        // ================= SUARA =================
-                        finalDetection?.let { det ->
+                        val message = if (obstacle != null) {
 
-                            val box = det.boundingBox
-
+                            val box = obstacle.boundingBox
                             val centerX = box.centerX()
+
                             val direction = when {
                                 centerX < 640 / 3 -> "di kiri"
                                 centerX > 640 * 2 / 3 -> "di kanan"
@@ -149,27 +145,20 @@ fun NavigasiScreen(onBack: () -> Unit) {
                             }
 
                             val area = box.width() * box.height()
-                            val ratio = area / (640f * 640f)
 
-                            val message = when {
-
-                                det.label == "hambatan" && ratio > 0.25 ->
-                                    "BERHENTI! Hambatan $direction"
-
-                                det.label == "hambatan" && ratio > 0.10 ->
-                                    "Hambatan $direction, perlambat langkah"
-
-                                det.label == "hambatan" ->
-                                    "Awas, ada hambatan $direction"
-
-                                else ->
-                                    "Jalur aman, silakan lurus"
+                            when {
+                                area > 0.15f -> "BERHENTI! Hambatan $direction"
+                                area > 0.06f -> "Hambatan $direction, perlambat langkah"
+                                else -> "Awas, ada sesuatu $direction"
                             }
 
-                            if (now - lastSpeakTime > 3000) {
-                                tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "NAV")
-                                lastSpeakTime = now
-                            }
+                        } else {
+                            // 🔥 INI KUNCI
+                            "Jalur aman, lurus terus"
+                        }
+                        if (now - lastSpeakTime > 1500) {
+                            tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, null)
+                            lastSpeakTime = now
                         }
                     }
                 )
@@ -239,16 +228,36 @@ fun NavigationCameraPreview(
                 val analyzer = ImageAnalysis.Builder()
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .build()
-
+                var frameCounter = 0
+                var lastDetectionTime = 0L
+                var detectInterval = 200L
                 analyzer.setAnalyzer(cameraExecutor) { image ->
-                    Log.d("NAV_FLOW", "FRAME MASUK")
+
+                    frameCounter++
+                    val now = System.currentTimeMillis()
+
+
+                    if (frameCounter % 2 != 0) {
+                        image.close()
+                        return@setAnalyzer
+                    }
+                    if (now - lastDetectionTime < detectInterval) {
+                        image.close()
+                        return@setAnalyzer
+                    }
+
+                    lastDetectionTime = now
+
                     try {
                         val bitmap = image.toBitmap()
                         val results = detector.detect(bitmap)
+
+                        detectInterval = if (results.isNotEmpty()) 100L else 300L
+
                         onResults(results)
+
                     } catch (e: Exception) {
                         Log.e("NAV_FLOW", "DETECT ERROR", e)
-                        Log.e("NAV", "error", e)
                     } finally {
                         image.close()
                     }

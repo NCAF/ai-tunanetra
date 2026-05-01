@@ -128,8 +128,8 @@ fun RoadConditionDetectionScreen(
                 .padding(paddingValues)
         ) {
             if (cameraPermissionState.status.isGranted) {
-                RoadConditionCameraPreview(
-    onDetectionResults = { results ->
+                        RoadConditionCameraPreview(
+                         onDetectionResults = { results ->
 
                         // Update detection results - selalu update (termasuk empty untuk clear)
                         detectionResults = results
@@ -149,80 +149,56 @@ fun RoadConditionDetectionScreen(
                         Log.d("DETECT_DEBUG", "Label: ${it.label}, conf: ${it.confidence}")
                     }
                     // === TTS ALERT LOGIC START ===
-                    if (results.isNotEmpty()) {
+                             val bestDetection = results.maxByOrNull { it.confidence }
 
-                        //  DEBUG
-                        results.forEach {
-                            Log.d("DETECT", "Label: ${it.label}, conf: ${it.confidence}")
-                        }
+                             if (bestDetection != null) {
 
+                                 val confidence = bestDetection.confidence
+                                 val distance = bestDetection.distance ?: 0f
+                                 val area = bestDetection.boundingBox.width() * bestDetection.boundingBox.height()
 
-                        val bestDetection = results.maxByOrNull { it.confidence }
+                                 if (confidence < 0.25f) return@RoadConditionCameraPreview
+                                 if (area < 5000f) return@RoadConditionCameraPreview
 
-                        if (bestDetection != null) {
+                                 if (currentTime - lastAlertTime > 4000) {
 
-                            val label = bestDetection.label
-                            val confidence = bestDetection.confidence
-                            val distance = bestDetection.distance ?: 0f
-                            val area = bestDetection.boundingBox.width() * bestDetection.boundingBox.height()
+                                     val msg = if (distance > 0) {
+                                         val distString = String.format("%.0f", distance)
+                                         "Awas, ada lubang $distString meter di depan"
+                                     } else {
+                                         "Awas, ada lubang di depan"
+                                     }
 
-                            if (confidence < 0.1f) return@RoadConditionCameraPreview
-                            if (area < 5000f) return@RoadConditionCameraPreview
-                            // rate limit global
-                            if (currentTime - lastAlertTime > 4000) {
+                                     ttsEngine?.speak(
+                                         msg,
+                                         android.speech.tts.TextToSpeech.QUEUE_FLUSH,
+                                         null,
+                                         "POTHOLE_ALERT"
+                                     )
 
-                                when (label) {
+                                     lastAlertTime = currentTime
 
-                                    // ==============================
-                                    // PRIORITAS UTAMA
-                                    // ==============================
-                                    "lubang_jalan" -> {
+                                     Log.d("TTS", msg)
+                                 }
 
-                                        val msg = if (distance > 0) {
-                                            val distString = String.format("%.0f", distance)
-                                            "Awas, ada lubang $distString meter di depan"
-                                        } else {
-                                            "Awas, ada lubang di depan"
-                                        }
+                             } else {
 
-                                        ttsEngine?.speak(
-                                            msg,
-                                            android.speech.tts.TextToSpeech.QUEUE_FLUSH,
-                                            null,
-                                            "POTHOLE_ALERT"
-                                        )
+                                 if (currentTime - lastAlertTime > 4000) {
 
-                                        lastAlertTime = currentTime
-                                        lastNonMainLabel = null // reset
+                                     val msg = "Tidak terdeteksi lubang jalan"
 
-                                        Log.d("TTS", "Lubang jalan: $msg")
-                                    }
+                                     ttsEngine?.speak(
+                                         msg,
+                                         android.speech.tts.TextToSpeech.QUEUE_FLUSH,
+                                         null,
+                                         "NO_POTHOLE"
+                                     )
 
-                                    // ==============================
-                                    // PEMBANDING (USB & KECIL)
-                                    // ==============================
-                                    "lubang_usb", "lubang_kecil" -> {
-                                        if (label != lastNonMainLabel) {
+                                     lastAlertTime = currentTime
 
-                                            val msg = "Objek berlubang terdeteksi, bukan lubang jalan"
-
-                                            ttsEngine?.speak(
-                                                msg,
-                                                android.speech.tts.TextToSpeech.QUEUE_FLUSH,
-                                                null,
-                                                "OTHER_OBJECT"
-                                            )
-
-                                            lastNonMainLabel = label
-                                            lastAlertTime = currentTime
-
-                                            Log.d("TTS", "Non jalan: $msg")
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                                     Log.d("TTS", msg)
+                                 }
+                             }
                     // === TTS ALERT LOGIC END ===
                     },
                     objectDetector = objectDetector,

@@ -11,7 +11,7 @@ import java.nio.ByteOrder
 class NavigationDetectorHelper(
     private val context: Context,
     private val modelName: String = "model_navigasi_jalan.tflite",
-    private val threshold: Float = 0.1f,
+    private val threshold: Float = 0.25f,
     private val maxResults: Int = 3
 ) {
 
@@ -24,7 +24,7 @@ class NavigationDetectorHelper(
             interpreter = Interpreter(model)
             Log.d("NAV_MODEL", "Model loaded")
         } catch (e: Exception) {
-            Log.e("NAV_MODEL", "Error load model", e)
+            Log.e("NAV_MODEL", "Model error", e)
         }
     }
 
@@ -33,7 +33,7 @@ class NavigationDetectorHelper(
         val resized = Bitmap.createScaledBitmap(bitmap, inputSize, inputSize, true)
         val input = convertBitmapToByteBuffer(resized)
 
-        val output = Array(1) { Array(6) { FloatArray(8400) } }
+        val output = Array(1) { Array(8400) { FloatArray(6) } }
 
         interpreter?.run(input, output)
 
@@ -41,26 +41,27 @@ class NavigationDetectorHelper(
 
         for (i in 0 until 8400) {
 
-            val confidence = output[0][4][i]
-            if (confidence < 0.05f) continue
-            if (confidence < threshold) continue
+            val x = output[0][i][0]
+            val y = output[0][i][1]
+            val w = output[0][i][2]
+            val h = output[0][i][3]
 
-            val x = output[0][0][i]
-            val y = output[0][1][i]
-            val w = output[0][2][i]
-            val h = output[0][3][i]
-            val classId = output[0][5][i].toInt()
+            val scoreHambatan = output[0][i][4]
+            val scoreAman = output[0][i][5]
 
-            val label = mapLabel(classId)
+            val label: String
+            val conf: Float
 
-            if (label != "hambatan" && label != "jalur_aman") continue
+            if (scoreHambatan > scoreAman) {
+                label = "hambatan"
+                conf = scoreHambatan
+            } else {
+                label = "jalur_aman"
+                conf = scoreAman
+            }
 
-            val centerY = y * inputSize
-            val area = w * h
-            val centerX = x * inputSize
-            if (centerY < inputSize * 0.55f) continue
-            if (area < 0.04f) continue
-            if (centerX < inputSize * 0.2f || centerX > inputSize * 0.8f) continue
+            if (conf < 0.2f) continue
+
             val rect = RectF(
                 (x - w / 2) * inputSize,
                 (y - h / 2) * inputSize,
@@ -68,19 +69,13 @@ class NavigationDetectorHelper(
                 (y + h / 2) * inputSize
             )
 
-            Log.d("NAV_DEBUG", "label=$label conf=$confidence y=$centerY")
-
             results.add(
-                DetectionResult(
-                    boundingBox = rect,
-                    label = label,
-                    confidence = confidence
-                )
+                DetectionResult(rect, label, conf)
             )
         }
 
         return results
-            .sortedByDescending { it.boundingBox.width() * it.boundingBox.height() }
+            .sortedByDescending { it.confidence }
             .take(maxResults)
     }
 

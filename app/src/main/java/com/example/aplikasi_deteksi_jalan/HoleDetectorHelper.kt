@@ -23,16 +23,14 @@ data class DetectionResult(
  */
 class HoleDetectorHelper(
     private val context: Context,
-    private val modelName: String = "model_lubang_jalan.tflite",
-    private val threshold: Float = 0.1f,
+    private val modelName: String = "jalan_berlubang.tflite",
+    private val threshold: Float = 0.5f,
     private val maxResults: Int = 5,
     private val useOptimizedSize: Boolean = true
 ) {
     private var interpreter: Interpreter? = null
     private val labels = listOf(
-        "lubang_jalan",
-        "lubang_usb",
-        "lubang_kecil"
+        "potholes",
     )
 
     // Konfigurasi model YOLO v11 - akan diset dari model shape
@@ -107,58 +105,42 @@ class HoleDetectorHelper(
         for (i in 0 until 20) {
             println("SAMPLE OUTPUT: ${outputArray[i]}")
         }
-        for (i in 0 until numDetections step 4) {
+        for (i in 0 until numDetections) {
 
-            val base = i * numChannels
-
-            val cx = outputArray[base + 0]
-            val cy = outputArray[base + 1]
-            val w  = outputArray[base + 2]
-            val h  = outputArray[base + 3]
-            val objectness = outputArray[base + 4]
-
-            var bestClass = 0
-            var bestScore = 0f
-
-            for (c in 0 until numClasses) {
-                val classScore = outputArray[base + 5 + c]
-                if (classScore > bestScore) {
-                    bestScore = classScore
-                    bestClass = c
-                }
-            }
-
-            val confidence = bestScore
-
+            val cx = outputArray[0 * numDetections + i]
+            val cy = outputArray[1 * numDetections + i]
+            val w  = outputArray[2 * numDetections + i]
+            val h  = outputArray[3 * numDetections + i]
+            val confidence = outputArray[4 * numDetections + i]
+            println("cx=$cx cy=$cy w=$w h=$h conf=$confidence")
             if (confidence > threshold) {
+                if (w < 0.05f || h < 0.05f) continue
+                val ratio = w / h
+                if (ratio < 0.5f || ratio > 2.0f) continue
+                if (cy < 0.3f) continue
+                val left = (cx - w / 2) * inputSize
+                val top = (cy - h / 2) * inputSize
+                val right = (cx + w / 2) * inputSize
+                val bottom = (cy + h / 2) * inputSize
 
-                detectedAboveThreshold++
+                val scaleX = originalWidth.toFloat() / inputSize
+                val scaleY = originalHeight.toFloat() / inputSize
 
-                //  convert ke ukuran asli gambar
-                val left = (cx - w / 2) * originalWidth
-                val top = (cy - h / 2) * originalHeight
-                val right = (cx + w / 2) * originalWidth
-                val bottom = (cy + h / 2) * originalHeight
-
-                val boundingBox = RectF(left, top, right, bottom)
-
-                val label = labels[bestClass]
-
-                //  hitung jarak
-                val distance = calculateDistance(boundingBox)
-
+                val boundingBox = RectF(
+                    left * scaleX,
+                    top * scaleY,
+                    right * scaleX,
+                    bottom * scaleY
+                )
+                val area = boundingBox.width() * boundingBox.height()
+                if (area < 15000f) continue
                 results.add(
                     DetectionResult(
                         boundingBox = boundingBox,
-                        label = label,
-                        confidence = confidence,
-                        distance = distance
+                        label = "potholes",
+                        confidence = confidence
                     )
                 )
-
-                if (enableDebugLogs) {
-                    println("DETECTED: $label (${(confidence * 100).toInt()}%)")
-                }
             }
         }
 
