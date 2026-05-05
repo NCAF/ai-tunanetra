@@ -46,8 +46,10 @@ class NavigationDetectorHelper(
             val w = output[0][2][i]
             val h = output[0][3][i]
 
-            val scoreHambatan = sigmoid(output[0][4][i])
-            val scoreAman = sigmoid(output[0][5][i])
+            val rawHambatan = output[0][4][i]
+            val rawAman = output[0][5][i]
+            val scoreHambatan = sigmoid(rawHambatan)
+            val scoreAman = sigmoid(rawAman)
             if (i < 10) {
                 Log.d("NAV_DEBUG", "i=$i hambatan=$scoreHambatan aman=$scoreAman")
             }
@@ -61,7 +63,7 @@ class NavigationDetectorHelper(
                 label = "jalur_aman"
                 conf = scoreAman
             }
-
+            Log.d("LABEL", label)
             if (conf < 0.1f) continue
             Log.d("NAV_RESULT", "LABEL=$label CONF=$conf")
             val left = (x - w / 2) * inputSize

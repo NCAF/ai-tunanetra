@@ -118,21 +118,22 @@ fun NavigasiScreen(onBack: () -> Unit) {
                             }
                         }
 
-                        // ================= AMBIL HAMBATAN TERDEKAT =================
-                        val closest = results.maxByOrNull {
+
+                        val hambatan = results.filter { it.label == "hambatan" }
+                        val aman = results.filter { it.label == "jalur_aman" }
+
+                        val obstacle = hambatan.maxByOrNull {
                             it.boundingBox.width() * it.boundingBox.height()
                         }
 
-                        val obstacle = results.maxByOrNull {
-                            it.boundingBox.width() * it.boundingBox.height()
+                        // ================= UPDATE BOX =================
+                        detectionResults = if (obstacle != null) {
+                            listOf(obstacle)
+                        } else {
+                            emptyList()
                         }
 
-                        detectionResults = emptyList()
-
-                        if (obstacle != null) {
-                            detectionResults = listOf(obstacle)
-                        }
-
+                        // ================= MESSAGE =================
                         val message = if (obstacle != null) {
 
                             val box = obstacle.boundingBox
@@ -144,19 +145,20 @@ fun NavigasiScreen(onBack: () -> Unit) {
                                 else -> "di depan"
                             }
 
-                            val area = box.width() * box.height()
-
-                            when {
-                                area > 0.15f -> "BERHENTI! Hambatan $direction"
-                                area > 0.06f -> "Hambatan $direction, perlambat langkah"
-                                else -> "Awas, ada sesuatu $direction"
-                            }
+                            "Awas, ada hambatan $direction"
 
                         } else {
-                            // 🔥 INI KUNCI
-                            "Jalur aman, lurus terus"
+
+                            // 🔥 Jalur aman (bergantian biar natural)
+                            if ((now / 7000) % 2 == 0L) {
+                                "Jalur aman, silakan lurus ke depan."
+                            } else {
+                                "Jalur masih bersih, lanjutkan langkah Anda."
+                            }
                         }
-                        if (now - lastSpeakTime > 1500) {
+
+                        // ================= TTS DELAY =================
+                        if (now - lastSpeakTime > 7000) {
                             tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, null)
                             lastSpeakTime = now
                         }
