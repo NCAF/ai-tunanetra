@@ -33,22 +33,24 @@ class NavigationDetectorHelper(
         val resized = Bitmap.createScaledBitmap(bitmap, inputSize, inputSize, true)
         val input = convertBitmapToByteBuffer(resized)
 
-        val output = Array(1) { Array(8400) { FloatArray(6) } }
+        val output = Array(1) { Array(6) { FloatArray(8400) } }
 
         interpreter?.run(input, output)
-
+        Log.d("NAV_DEBUG", "Output shape: " +
+                interpreter?.getOutputTensor(0)?.shape()?.contentToString())
         val results = mutableListOf<DetectionResult>()
 
         for (i in 0 until 8400) {
+            val x = output[0][0][i]
+            val y = output[0][1][i]
+            val w = output[0][2][i]
+            val h = output[0][3][i]
 
-            val x = output[0][i][0]
-            val y = output[0][i][1]
-            val w = output[0][i][2]
-            val h = output[0][i][3]
-
-            val scoreHambatan = output[0][i][4]
-            val scoreAman = output[0][i][5]
-
+            val scoreHambatan = sigmoid(output[0][4][i])
+            val scoreAman = sigmoid(output[0][5][i])
+            if (i < 10) {
+                Log.d("NAV_DEBUG", "i=$i hambatan=$scoreHambatan aman=$scoreAman")
+            }
             val label: String
             val conf: Float
 
@@ -60,13 +62,21 @@ class NavigationDetectorHelper(
                 conf = scoreAman
             }
 
-            if (conf < 0.2f) continue
+            if (conf < 0.1f) continue
+            Log.d("NAV_RESULT", "LABEL=$label CONF=$conf")
+            val left = (x - w / 2) * inputSize
+            val top = (y - h / 2) * inputSize
+            val right = (x + w / 2) * inputSize
+            val bottom = (y + h / 2) * inputSize
+
+            val scaleX = bitmap.width.toFloat() / inputSize
+            val scaleY = bitmap.height.toFloat() / inputSize
 
             val rect = RectF(
-                (x - w / 2) * inputSize,
-                (y - h / 2) * inputSize,
-                (x + w / 2) * inputSize,
-                (y + h / 2) * inputSize
+                left * scaleX,
+                top * scaleY,
+                right * scaleX,
+                bottom * scaleY
             )
 
             results.add(
@@ -117,5 +127,8 @@ class NavigationDetectorHelper(
 
     fun close() {
         interpreter?.close()
+    }
+    fun sigmoid(x: Float): Float {
+        return (1f / (1f + Math.exp(-x.toDouble()))).toFloat()
     }
 }
