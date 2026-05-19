@@ -64,17 +64,37 @@ fun RoadConditionDetectionScreen(
     // Init TTS
     LaunchedEffect(Unit) {
         ttsEngine = android.speech.tts.TextToSpeech(context) { status ->
+
             if (status == android.speech.tts.TextToSpeech.SUCCESS) {
-                // Set Bahasa Indonesia
-                val result = ttsEngine?.setLanguage(java.util.Locale("id", "ID"))
-                if (result == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || 
-                    result == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
-                    // Log.e("TTS", "Bahasa Indonesia tidak didukung atau data hilang")
-                    // Fallback ke Default atau Inggris jika perlu
-                    // ttsEngine?.language = java.util.Locale.US 
+
+                val result = ttsEngine?.setLanguage(
+                    java.util.Locale("id", "ID")
+                )
+
+                if (
+                    result != android.speech.tts.TextToSpeech.LANG_MISSING_DATA &&
+                    result != android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED
+                ) {
+
+                    ttsEngine?.speak(
+                        "Sistem suara aktif",
+                        android.speech.tts.TextToSpeech.QUEUE_FLUSH,
+                        null,
+                        "SYSTEM_READY"
+                    )
+
+                    Log.d(
+                        "TTS",
+                        "Sistem suara aktif"
+                    )
                 }
+
             } else {
-                Log.e("TTS", "Inisialisasi TTS gagal")
+
+                Log.e(
+                    "TTS",
+                    "Inisialisasi TTS gagal"
+                )
             }
         }
     }
@@ -353,8 +373,15 @@ fun RoadConditionCameraPreview(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
-    
-    val previewView = remember { PreviewView(context) }
+
+    val previewView = remember {
+
+        PreviewView(context).apply {
+
+            scaleType =
+                PreviewView.ScaleType.FILL_CENTER
+        }
+    }
     
     LaunchedEffect(Unit) {
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
@@ -529,8 +556,8 @@ fun DetectionOverlay(
         // Scale coordinates dari imageProxy (480x640) ke canvas size (preview size)
         // ImageProxy: width=480, height=640
         // Canvas: size.width, size.height
-        val scaleX = size.width / 480f
-        val scaleY = size.height / 640f
+        val scaleX = size.width / 320f
+        val scaleY = size.height / 240f
         
         detectionResults.forEach { result ->
             val box = result.boundingBox

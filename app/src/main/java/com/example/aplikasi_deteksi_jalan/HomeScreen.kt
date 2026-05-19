@@ -35,12 +35,14 @@ import com.example.aplikasi_deteksi_jalan.tracking.data.models.Profile
 import androidx.compose.material.pullrefresh.*
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Visibility
 
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun HomeScreen(
     onNavigateToTextRecognition: () -> Unit,
     onNavigateToRoadConditionDetection: () -> Unit,
+    onNavigateToObjectDetection: () -> Unit,
     onNavigateToTracking: () -> Unit = {},
     onNavigateToNavigasi: () -> Unit,
     onLogout: () -> Unit,
@@ -163,47 +165,69 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                if (profile?.role == "user") {
+                    Text(
+                        text = "Fitur Utama",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // DETEKSI LUBANG JALAN
+                    FeatureCard(
+                        title = "Deteksi Kondisi Jalan",
+                        description = "Scan langsung dengan kamera",
+                        icon = Icons.Filled.Camera,
+                        isPrimary = true,
+                        onClick = onNavigateToRoadConditionDetection
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // DETEKSI POSISI OBJEK
+                    FeatureCard(
+                        title = "Deteksi Posisi ObjeK",
+                        description = "Deteksi Posisi Objek Secara Real Time",
+                        icon = Icons.Filled.Visibility,
+                        isPrimary = false,
+                        onClick = onNavigateToObjectDetection
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // NAVIGASI PANDUAN JALAN
+                    FeatureCard(
+                        title = "Navigasi Panduan Jalan",
+                        description = "Panduan arah tunanetra",
+                        icon = Icons.Filled.Navigation,
+                        isPrimary = false,
+                        onClick = onNavigateToNavigasi
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
                 Text(
-                    text = "Pilih Fitur",
+                    text = "Fitur Lainnya",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
-
                 Spacer(modifier = Modifier.height(12.dp))
 
-                FeatureCard(
-                    title = "Deteksi Kondisi Jalan",
-                    description = "Scan langsung dengan kamera",
-                    icon = Icons.Filled.Camera,
-                    isPrimary = true,
-                    onClick = onNavigateToRoadConditionDetection
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                FeatureCard(
-                    title = "Text Reader",
-                    description = "Arahkan kamera untuk dibacakan",
-                    icon = Icons.Filled.RecordVoiceOver,
-                    isPrimary = false,
-                    onClick = onNavigateToTextRecognition
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                FeatureCard(
-                    title = "Navigasi Panduan Jalan",
-                    description = "Panduan arah tunanetra",
-                    icon = Icons.Filled.Navigation,
-                    isPrimary = false,
-                    onClick = onNavigateToNavigasi
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
+                // TRACKING
                 TrackingCard(onClick = onNavigateToTracking)
-
                 Spacer(modifier = Modifier.height(32.dp))
+
+                if (profile?.role == "user") {
+                    // TEXT READER
+                    FeatureCard(
+                        title = "Text Reader",
+                        description = "Arahkan kamera untuk dibacakan",
+                        icon = Icons.Filled.RecordVoiceOver,
+                        isPrimary = false,
+                        onClick = onNavigateToTextRecognition
+                    )
+                }
             }
         }
 

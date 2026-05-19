@@ -172,17 +172,6 @@ fun LoginScreen(
                         enabled = !isLoading
                     )
 
-                    // Forgot password
-                    Text(
-                        text = "Lupa password?",
-                        fontSize = 13.sp,
-                        color = DarkPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier
-                            .align(Alignment.End)
-                            .clickable { }
-                    )
-
                     // Error message
                     if (errorMessage.isNotEmpty()) {
                         Surface(

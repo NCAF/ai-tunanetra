@@ -114,10 +114,10 @@ class HoleDetectorHelper(
             val confidence = outputArray[4 * numDetections + i]
             println("cx=$cx cy=$cy w=$w h=$h conf=$confidence")
             if (confidence > threshold) {
-                if (w < 0.05f || h < 0.05f) continue
+                if (w < 0.01f || h < 0.01f) continue
                 val ratio = w / h
                 if (ratio < 0.5f || ratio > 2.0f) continue
-                if (cy < 0.3f) continue
+                if (cy < 0.2f) continue
                 val left = (cx - w / 2) * inputSize
                 val top = (cy - h / 2) * inputSize
                 val right = (cx + w / 2) * inputSize
@@ -132,8 +132,7 @@ class HoleDetectorHelper(
                     right * scaleX,
                     bottom * scaleY
                 )
-                val area = boundingBox.width() * boundingBox.height()
-                if (area < 15000f) continue
+
                 results.add(
                     DetectionResult(
                         boundingBox = boundingBox,

@@ -40,52 +40,88 @@ class NavigationDetectorHelper(
                 interpreter?.getOutputTensor(0)?.shape()?.contentToString())
         val results = mutableListOf<DetectionResult>()
 
+//        for (i in 0 until 8400) {
+//            val x = output[0][0][i]
+//            val y = output[0][1][i]
+//            val w = output[0][2][i]
+//            val h = output[0][3][i]
+//
+//            val rawHambatan = output[0][4][i]
+//            val rawAman = output[0][5][i]
+//            val scoreHambatan = sigmoid(rawHambatan)
+//            val scoreAman = sigmoid(rawAman)
+//            if (i < 10) {
+//                Log.d("NAV_DEBUG", "i=$i hambatan=$scoreHambatan aman=$scoreAman")
+//            }
+//            val label: String
+//            val conf: Float
+//
+//            if (scoreHambatan > scoreAman) {
+//                label = "hambatan"
+//                conf = scoreHambatan
+//            } else {
+//                label = "jalur_aman"
+//                conf = scoreAman
+//            }
+//            Log.d("LABEL", label)
+//            if (conf < 0.1f) continue
+//            Log.d("NAV_RESULT", "LABEL=$label CONF=$conf")
+//            val left = (x - w / 2) * inputSize
+//            val top = (y - h / 2) * inputSize
+//            val right = (x + w / 2) * inputSize
+//            val bottom = (y + h / 2) * inputSize
+//
+//            val scaleX = bitmap.width.toFloat() / inputSize
+//            val scaleY = bitmap.height.toFloat() / inputSize
+//
+//            val rect = RectF(
+//                left * scaleX,
+//                top * scaleY,
+//                right * scaleX,
+//                bottom * scaleY
+//            )
+//
+//            results.add(
+//                DetectionResult(rect, label, conf)
+//            )
+//        }
         for (i in 0 until 8400) {
+
             val x = output[0][0][i]
             val y = output[0][1][i]
             val w = output[0][2][i]
             val h = output[0][3][i]
 
-            val rawHambatan = output[0][4][i]
-            val rawAman = output[0][5][i]
-            val scoreHambatan = sigmoid(rawHambatan)
-            val scoreAman = sigmoid(rawAman)
-            if (i < 10) {
-                Log.d("NAV_DEBUG", "i=$i hambatan=$scoreHambatan aman=$scoreAman")
-            }
-            val label: String
-            val conf: Float
+            // hanya ambil score hambatan
+            val conf = output[0][4][i]
 
-            if (scoreHambatan > scoreAman) {
-                label = "hambatan"
-                conf = scoreHambatan
-            } else {
-                label = "jalur_aman"
-                conf = scoreAman
-            }
-            Log.d("LABEL", label)
-            if (conf < 0.1f) continue
-            Log.d("NAV_RESULT", "LABEL=$label CONF=$conf")
-            val left = (x - w / 2) * inputSize
-            val top = (y - h / 2) * inputSize
-            val right = (x + w / 2) * inputSize
-            val bottom = (y + h / 2) * inputSize
+            // threshold
+            if (conf < 0.5f) continue
 
-            val scaleX = bitmap.width.toFloat() / inputSize
-            val scaleY = bitmap.height.toFloat() / inputSize
+            // fokus area depan
+            val centerX = x * inputSize
+            val centerY = y * inputSize
+
+            if (centerY < inputSize * 0.4f) continue
+
+            // estimasi jarak dekat (~1 meter)
+            if (h < 0.15f) continue
 
             val rect = RectF(
-                left * scaleX,
-                top * scaleY,
-                right * scaleX,
-                bottom * scaleY
+                (x - w / 2) * inputSize,
+                (y - h / 2) * inputSize,
+                (x + w / 2) * inputSize,
+                (y + h / 2) * inputSize
             )
 
             results.add(
-                DetectionResult(rect, label, conf)
+                DetectionResult(
+                    rect,
+                    "hambatan",
+                    conf
+                )
             )
         }
-
         return results
             .sortedByDescending { it.confidence }
             .take(maxResults)

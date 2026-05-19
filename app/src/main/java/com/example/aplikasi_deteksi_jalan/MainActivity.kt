@@ -20,6 +20,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.aplikasi_deteksi_jalan.tracking.TrackingNavigationScreen
+import com.example.aplikasi_deteksi_jalan.ObjectDetectionScreen
 import com.example.aplikasi_deteksi_jalan.tracking.data.models.Profile
 import com.example.aplikasi_deteksi_jalan.tracking.manager.TrackingLocationManager
 import com.example.aplikasi_deteksi_jalan.tracking.manager.TrackingPreferences
@@ -189,6 +190,9 @@ fun AppNavigation() {
                             onNavigateToRoadConditionDetection  = {
                                 navController.navigate("road_detection")
                             },
+                            onNavigateToObjectDetection  = {
+                                navController.navigate("object_detection")
+                            },
                             onNavigateToTracking = {
                                 navController.navigate("tracking")
                             },
@@ -213,7 +217,9 @@ fun AppNavigation() {
                     composable("road_detection") {
                         RoadConditionDetectionScreen { navController.popBackStack() }
                     }
-
+                    composable("object_detection") {
+                        ObjectDetectionScreen { navController.popBackStack() }
+                    }
                     composable("tracking") {
                         TrackingNavigationScreen(
                             onBack = { navController.popBackStack() },

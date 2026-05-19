@@ -36,6 +36,8 @@ import java.util.concurrent.Executors
 import android.os.Vibrator
 import android.os.VibrationEffect
 import android.os.Build
+import androidx.compose.ui.platform.LocalConfiguration
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
 fun NavigasiScreen(onBack: () -> Unit) {
@@ -60,10 +62,41 @@ fun NavigasiScreen(onBack: () -> Unit) {
     // TTS
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var lastSpeakTime by remember { mutableStateOf(0L) }
-
+    var lastObstacleTime by remember { mutableStateOf(0L) }
     LaunchedEffect(Unit) {
-        tts = TextToSpeech(context) {
-            tts?.language = Locale("id", "ID")
+        tts = android.speech.tts.TextToSpeech(context) { status ->
+
+            if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+
+                val result = tts?.setLanguage(
+                    java.util.Locale("id", "ID")
+                )
+
+                if (
+                    result != android.speech.tts.TextToSpeech.LANG_MISSING_DATA &&
+                    result != android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED
+                ) {
+
+                    tts?.speak(
+                        "Sistem navigasi suara aktif",
+                        android.speech.tts.TextToSpeech.QUEUE_FLUSH,
+                        null,
+                        "SYSTEM_READY"
+                    )
+
+                    Log.d(
+                        "TTS",
+                        "Sistem suara aktif"
+                    )
+                }
+
+            } else {
+
+                Log.e(
+                    "TTS",
+                    "Inisialisasi TTS gagal"
+                )
+            }
         }
     }
 
@@ -100,7 +133,8 @@ fun NavigasiScreen(onBack: () -> Unit) {
         ) {
 
             if (cameraPermissionState.status.isGranted) {
-
+                val configuration = LocalConfiguration.current
+                val screenWidth = configuration.screenWidthDp.toFloat()
                 NavigationCameraPreview(
                     detector = detector,
                     cameraExecutor = cameraExecutor,
@@ -111,6 +145,7 @@ fun NavigasiScreen(onBack: () -> Unit) {
                         // ================= FPS =================
                         android.os.Handler(android.os.Looper.getMainLooper()).post {
                             frameCount++
+
                             if (now - lastFpsUpdate >= 1000) {
                                 fps = frameCount.toFloat()
                                 frameCount = 0
@@ -118,47 +153,53 @@ fun NavigasiScreen(onBack: () -> Unit) {
                             }
                         }
 
-
-                        val hambatan = results.filter { it.label == "hambatan" }
-                        val aman = results.filter { it.label == "jalur_aman" }
-
-                        val obstacle = hambatan.maxByOrNull {
+                        // ================= HAMBATAN =================
+                        val obstacle = results.maxByOrNull {
                             it.boundingBox.width() * it.boundingBox.height()
                         }
 
-                        // ================= UPDATE BOX =================
-                        detectionResults = if (obstacle != null) {
-                            listOf(obstacle)
+                        if (obstacle != null) {
+                            lastObstacleTime = now
+                            detectionResults = listOf(obstacle)
                         } else {
-                            emptyList()
+
+                            // tahan obstacle 2 detik
+                            if (now - lastObstacleTime < 2000) {
+                                return@NavigationCameraPreview
+                            }
+
+                            detectionResults = emptyList()
                         }
 
                         // ================= MESSAGE =================
-                        val message = if (obstacle != null) {
+                        val hasObstacle = now - lastObstacleTime < 2000
+
+                        val message = if (hasObstacle && obstacle != null) {
 
                             val box = obstacle.boundingBox
                             val centerX = box.centerX()
 
-                            val direction = when {
-                                centerX < 640 / 3 -> "di kiri"
-                                centerX > 640 * 2 / 3 -> "di kanan"
-                                else -> "di depan"
-                            }
+                            when {
 
-                            "Awas, ada hambatan $direction"
+                                centerX < 640f / 3f -> {
+                                    "Ada hambatan di sebelah kiri. Geser sedikit ke kanan."
+                                }
+
+                                centerX > 640f * 2f / 3f -> {
+                                    "Ada hambatan di sebelah kanan. Geser sedikit ke kiri."
+                                }
+
+                                else -> {
+                                    "Ada hambatan di depan. Kurangi langkah."
+                                }
+                            }
 
                         } else {
-
-                            // 🔥 Jalur aman (bergantian biar natural)
-                            if ((now / 7000) % 2 == 0L) {
-                                "Jalur aman, silakan lurus ke depan."
-                            } else {
-                                "Jalur masih bersih, lanjutkan langkah Anda."
-                            }
+                            "Jalur aman, silakan lanjut."
                         }
 
-                        // ================= TTS DELAY =================
-                        if (now - lastSpeakTime > 7000) {
+                        // ================= SPEAK =================
+                        if (now - lastSpeakTime > 2500) {
                             tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, null)
                             lastSpeakTime = now
                         }
@@ -232,17 +273,12 @@ fun NavigationCameraPreview(
                     .build()
                 var frameCounter = 0
                 var lastDetectionTime = 0L
-                var detectInterval = 200L
+                var detectInterval = 100L
                 analyzer.setAnalyzer(cameraExecutor) { image ->
 
                     frameCounter++
                     val now = System.currentTimeMillis()
 
-
-                    if (frameCounter % 2 != 0) {
-                        image.close()
-                        return@setAnalyzer
-                    }
                     if (now - lastDetectionTime < detectInterval) {
                         image.close()
                         return@setAnalyzer
