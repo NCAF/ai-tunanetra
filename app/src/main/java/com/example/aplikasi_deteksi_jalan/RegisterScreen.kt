@@ -1,5 +1,6 @@
 package com.example.aplikasi_deteksi_jalan
 
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -316,9 +317,16 @@ fun RegisterScreen(
                                         val result = authRepository.signup(email,password,fullName,selectedRole)
                                         result.fold(
                                             onSuccess = { profile ->
-                                                trackingPreferences.saveLoginState(true, profile.id, profile.email)
-                                                trackingPreferences.saveUserRole(profile.role)
-                                                onRegisterSuccess(profile)
+
+                                                isLoading = false
+
+                                                Toast.makeText(
+                                                    context,
+                                                    "Pendaftaran berhasil, silakan login",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+
+                                                onNavigateToLogin()
                                             },
                                             onFailure = { error ->
                                                 error.printStackTrace()

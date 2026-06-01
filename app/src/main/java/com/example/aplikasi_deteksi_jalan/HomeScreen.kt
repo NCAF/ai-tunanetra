@@ -136,30 +136,30 @@ fun HomeScreen(
             }
 
             // INVITATION CODE
-            if (profile?.role == "guardian") {
-                println("ini guardian")
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF207))
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Kode Anda", fontWeight = FontWeight.Bold)
-                        Text(
-                            text = profile.invitationCode ?: "-",
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = DarkPrimary
-                        )
-                        Text(
-                            text = "Bagikan ke user untuk terhubung",
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-            }
+            //            if (profile?.role == "guardian") {
+            //                println("ini guardian")
+            //                Card(
+            //                    modifier = Modifier
+            //                        .fillMaxWidth()
+            //                        .padding(20.dp),
+            //                    shape = RoundedCornerShape(16.dp),
+            //                    colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF207))
+            //                ) {
+            //                    Column(modifier = Modifier.padding(16.dp)) {
+            //                        Text("Kode Anda", fontWeight = FontWeight.Bold)
+            //                        Text(
+            //                            text = profile.invitationCode ?: "-",
+            //                            fontSize = 22.sp,
+            //                            fontWeight = FontWeight.Bold,
+            //                            color = DarkPrimary
+            //                        )
+            //                        Text(
+            //                            text = "Bagikan ke user untuk terhubung",
+            //                            fontSize = 12.sp
+            //                        )
+            //                    }
+            //                }
+            //            }
 
             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
 
@@ -338,13 +338,13 @@ private fun TrackingCard(onClick: () -> Unit) {
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Tracking Lokasi",
+                    text = "Pemantauan Lokasi",
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
                 Text(
-                    text = "Pantau lokasi untuk keamanan\npenggguna tunanetra",
+                    text = "Pantau lokasi untuk keamanan\npengguna tunanetra",
                     fontSize = 13.sp,
                     color = Color.White.copy(alpha = 0.7f),
                     lineHeight = 18.sp,
