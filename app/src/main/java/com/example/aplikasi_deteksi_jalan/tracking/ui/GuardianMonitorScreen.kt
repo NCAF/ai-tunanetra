@@ -121,9 +121,9 @@ fun GuardianMonitorScreen(
                 title = { 
                     Column {
                         Text(
-                            "Monitor Lokasi",
+                            "Pantauan Lokasi",
                             modifier = Modifier.semantics {
-                                contentDescription = "Halaman monitor lokasi pengguna yang Anda jaga"
+                                contentDescription = "Halaman untuk memantau lokasi pengguna yang anda jaga"
                             }
                         )
                         if (isRealtimeActive) {
