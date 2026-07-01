@@ -24,7 +24,7 @@ data class DetectionResult(
 class HoleDetectorHelper(
     private val context: Context,
     private val modelName: String = "jalan_berlubang.tflite",
-    private val threshold: Float = 0.5f,
+    private val threshold: Float = 0.7f,
     private val maxResults: Int = 5,
     private val useOptimizedSize: Boolean = true
 ) {

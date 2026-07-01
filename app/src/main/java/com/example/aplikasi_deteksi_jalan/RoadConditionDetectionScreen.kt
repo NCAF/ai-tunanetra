@@ -204,19 +204,7 @@ fun RoadConditionDetectionScreen(
                              } else {
 
                                  if (currentTime - lastAlertTime > 4000) {
-
-                                     val msg = "Tidak terdeteksi lubang jalan"
-
-                                     ttsEngine?.speak(
-                                         msg,
-                                         android.speech.tts.TextToSpeech.QUEUE_FLUSH,
-                                         null,
-                                         "NO_POTHOLE"
-                                     )
-
-                                     lastAlertTime = currentTime
-
-                                     Log.d("TTS", msg)
+                                     ttsEngine?.stop()
                                  }
                              }
                     // === TTS ALERT LOGIC END ===

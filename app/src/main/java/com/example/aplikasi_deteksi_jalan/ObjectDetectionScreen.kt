@@ -90,7 +90,9 @@ fun ObjectDetectionScreen(
     var lastSpeakTime by remember {
         mutableStateOf(0L)
     }
-
+    var lastMessage by remember {
+        mutableStateOf("")
+    }
     DisposableEffect(Unit) {
 
         tts = TextToSpeech(context) { status ->
@@ -236,50 +238,35 @@ fun ObjectDetectionScreen(
                                     }
 
                                     // TTS
-                                    val best =
-                                        results.maxByOrNull {
-                                            it.confidence
+
+                                    val best = results.maxByOrNull { it.confidence }
+
+                                    val message = if (best != null) {
+
+                                        val centerX = best.boundingBox.centerX()
+
+                                        when {
+                                            centerX < rotated.width / 3f ->
+                                                "Ada objek di kiri."
+
+                                            centerX > rotated.width * 2f / 3f ->
+                                                "Ada objek di kanan."
+
+                                            else ->
+                                                "Ada objek di depan."
                                         }
 
+                                    } else {
+
+                                        "Tidak ada objek terdeteksi."
+
+                                    }
+                                  // Bicara hanya jika pesan berubah
                                     if (
-                                        now - lastSpeakTime > 3000 &&
-                                        isTtsReady
+                                        isTtsReady &&
+                                        message != lastMessage &&
+                                        now - lastSpeakTime > 1000
                                     ) {
-
-                                        val message =
-                                            if (best != null) {
-
-                                                val centerX =
-                                                    best.boundingBox.centerX()
-
-                                                val direction = when {
-
-                                                    centerX < rotated.width / 3f ->
-                                                        "di sebelah kiri"
-
-                                                    centerX > rotated.width * 2f / 3f ->
-                                                        "di sebelah kanan"
-
-                                                    else ->
-                                                        "di depan"
-                                                }
-
-                                                when (direction) {
-
-                                                    "di sebelah kiri" ->
-                                                        "Ada ${best.label} di sebelah kiri. Geser sedikit ke kanan."
-
-                                                    "di sebelah kanan" ->
-                                                        "Ada ${best.label} di sebelah kanan. Geser sedikit ke kiri."
-
-                                                    else ->
-                                                        "Ada ${best.label} di depan."
-                                                }
-
-                                            } else {
-
-                                                "Tidak ada objek terdeteksi."
-                                            }
 
                                         tts?.speak(
                                             message,
@@ -288,12 +275,10 @@ fun ObjectDetectionScreen(
                                             "OBJECT_TTS"
                                         )
 
-                                        Log.d(
-                                            "OBJECT_TTS",
-                                            message
-                                        )
+                                        Log.d("OBJECT_TTS", message)
 
                                         lastSpeakTime = now
+                                        lastMessage = message
                                     }
                                 }
 
