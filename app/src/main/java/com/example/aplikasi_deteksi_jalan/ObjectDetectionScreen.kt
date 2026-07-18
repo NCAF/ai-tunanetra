@@ -245,27 +245,21 @@ fun ObjectDetectionScreen(
 
                                         val centerX = best.boundingBox.centerX()
 
-                                        when {
-                                            centerX < rotated.width / 3f ->
-                                                "Ada objek di kiri."
-
-                                            centerX > rotated.width * 2f / 3f ->
-                                                "Ada objek di kanan."
-
-                                            else ->
-                                                "Ada objek di depan."
+                                        val direction = when {
+                                            centerX < rotated.width / 3f -> "di kiri"
+                                            centerX > rotated.width * 2f / 3f -> "di kanan"
+                                            else -> "di depan"
                                         }
 
+                                        "${best.label} $direction"
                                     } else {
-
                                         "Tidak ada objek terdeteksi."
-
                                     }
                                   // Bicara hanya jika pesan berubah
                                     if (
                                         isTtsReady &&
                                         message != lastMessage &&
-                                        now - lastSpeakTime > 1000
+                                        now - lastSpeakTime > 5000
                                     ) {
 
                                         tts?.speak(

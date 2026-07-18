@@ -38,8 +38,11 @@ import com.google.accompanist.permissions.rememberPermissionState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
-import com.example.aplikasi_deteksi_jalan.utils.toBitmap
-
+//import android.os.Build
+//import android.os.VibrationEffect
+//import android.os.Vibrator
+//import android.os.VibratorManager
+//import android.content.Context
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
 fun RoadConditionDetectionScreen(
@@ -108,7 +111,19 @@ fun RoadConditionDetectionScreen(
     var fps by remember { mutableStateOf(0f) }
     var frameCount by remember { mutableStateOf(0) }
     var lastFpsUpdate by remember { mutableStateOf(System.currentTimeMillis()) }
-    
+
+    var selectedDistance by remember {
+        mutableStateOf(1f)
+    }
+    val distanceOptions = listOf(1f, 2f, 3f, 5f, 10f)
+
+    var expanded by remember {
+        mutableStateOf(false)
+    }
+
+//    var lastVibrationTime by remember {
+//        mutableStateOf(0L)
+//    }
     DisposableEffect(Unit) {
         onDispose {
             objectDetector.close()
@@ -150,10 +165,12 @@ fun RoadConditionDetectionScreen(
             if (cameraPermissionState.status.isGranted) {
                         RoadConditionCameraPreview(
                          onDetectionResults = { results ->
-
+                             val filteredResults = results.filter {
+                                 (it.distance ?: Float.MAX_VALUE) <= selectedDistance
+                             }
                         // Update detection results - selalu update (termasuk empty untuk clear)
-                        detectionResults = results
-                        results.forEach {
+                             detectionResults = filteredResults
+                        filteredResults.forEach {
                             Log.d("HASIL_MODEL", "Label: ${it.label}, conf: ${it.confidence}")
                         }
                         // Update FPS
@@ -165,12 +182,17 @@ fun RoadConditionDetectionScreen(
                             frameCount = 0
                             lastFpsUpdate = currentTime
                         }
-                    results.forEach {
+                    filteredResults.forEach {
                         Log.d("DETECT_DEBUG", "Label: ${it.label}, conf: ${it.confidence}")
                     }
                     // === TTS ALERT LOGIC START ===
-                             val bestDetection = results.maxByOrNull { it.confidence }
-
+                             val bestDetection = results
+                                 .filter {
+                                     (it.distance ?: Float.MAX_VALUE) <= selectedDistance
+                                 }
+                                 .maxByOrNull {
+                                     it.confidence
+                                 }
                              if (bestDetection != null) {
 
                                  val confidence = bestDetection.confidence
@@ -183,7 +205,7 @@ fun RoadConditionDetectionScreen(
                                  if (currentTime - lastAlertTime > 4000) {
 
                                      val msg = if (distance > 0) {
-                                         val distString = String.format("%.0f", distance)
+                                         val distString = String.format("%.1f", distance)
                                          "Awas, ada lubang $distString meter di depan"
                                      } else {
                                          "Awas, ada lubang di depan"
@@ -217,13 +239,76 @@ fun RoadConditionDetectionScreen(
                     onProcessingChanged = { isProcessing = it },
                     onInferenceTimeUpdated = { lastInferenceTime = it }
                 )
-                
+
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(16.dp)
+                ) {
+
+                    Text(
+                        text = "Jarak Deteksi",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    ExposedDropdownMenuBox(
+                        expanded = expanded,
+                        onExpandedChange = {
+                            expanded = !expanded
+                        }
+                    ) {
+
+                        OutlinedTextField(
+                            value = "${selectedDistance.toInt()} Meter",
+                            onValueChange = {},
+                            readOnly = true,
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded)
+                            },
+                            modifier = Modifier
+                                .menuAnchor()
+                                .width(170.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = Color.White,
+                                unfocusedContainerColor = Color.White
+                            )
+                        )
+
+                        ExposedDropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = {
+                                expanded = false
+                            }
+                        ) {
+
+                            distanceOptions.forEach {
+
+                                DropdownMenuItem(
+                                    text = {
+                                        Text("${it.toInt()} Meter")
+                                    },
+                                    onClick = {
+                                        selectedDistance = it
+                                        expanded = false
+                                    }
+                                )
+
+                            }
+
+                        }
+
+                    }
+
+                }
+
                 // Overlay untuk menampilkan hasil deteksi
                 DetectionOverlay(
                     detectionResults = detectionResults,
                     modifier = Modifier.fillMaxSize()
                 )
-                
                 // Modern FPS Display
                 Card(
                     modifier = Modifier
@@ -455,10 +540,12 @@ private fun processImageFast(
 
         val results = objectDetector.detectObjects(rotatedBitmap)
 
-        val resultsWithDistance = results.map { result ->
-            val distance = objectDetector.calculateDistance(result.boundingBox)
-            result.copy(distance = distance)
+        val resultsWithDistance = results.map {
+            val distance = objectDetector.calculateDistance(it.boundingBox)
+            it.copy(distance = distance)
         }
+
+        onDetectionResults(resultsWithDistance)
 
         val processingTime = System.currentTimeMillis() - startTime
         Log.d("RealtimeDetection", "Processing: ${processingTime}ms")
@@ -645,12 +732,6 @@ fun DetectionResultsPanel(
                                             fontSize = 12.sp
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text(
-                                            text = "${String.format("%.1f", dist)}m",
-                                            fontSize = 14.sp,
-                                            color = AccentOlive,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
                                     }
                                 }
                             }
@@ -686,3 +767,26 @@ fun DetectionResultsPanel(
         }
     }
 }
+
+
+//@Suppress("DEPRECATION")
+//private fun vibrate(context: Context) {
+//
+//    val vibrator =
+//        context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+//
+//    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+//
+//        vibrator.vibrate(
+//            VibrationEffect.createOneShot(
+//                300,
+//                VibrationEffect.DEFAULT_AMPLITUDE
+//            )
+//        )
+//
+//    } else {
+//
+//        vibrator.vibrate(300)
+//
+//    }
+//}

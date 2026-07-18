@@ -21,11 +21,9 @@ class ObjectDetectorHelper(
     private val inputSize = 640
 
     private val labels = listOf(
-        "kendaraan",
         "kursi",
         "lemari",
         "meja",
-        "pintu"
     )
 
     init {
@@ -112,9 +110,7 @@ class ObjectDetectorHelper(
                 right,
                 bottom
             )
-            if (bestLabel == "kendaraan" && bestScore < 0.75f) {
-                continue
-            }
+
             results.add(
                 DetectionResult(
                     boundingBox = rect,

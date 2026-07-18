@@ -268,8 +268,8 @@ class HoleDetectorHelper(
         
         // Focal length disesuaikan dengan ukuran gambar
         // Formula empiris: distance ≈ (realSize * calibrationFactor) / pixelSize
-        val calibrationFactor = 100f // Adjust berdasarkan testing
-        
+        val calibrationFactor = 180f
+
         val distance = (knownRealHeight * calibrationFactor) / boxSize
         
         println("[Distance] Calculated: ${distance}m (raw), clamped: ${distance.coerceIn(0.5f, 50f)}m")
