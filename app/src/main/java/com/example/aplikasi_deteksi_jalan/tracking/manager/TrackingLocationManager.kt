@@ -243,6 +243,8 @@ class TrackingLocationManager(private val context: Context) {
      * THREAD: Dipanggil di main thread, tapi proses di IO thread
      */
     private fun handleLocationUpdate(location: Location) {
+
+
         println("[TrackingLocation] 🔔 Calling onLocationChanged callback...")
         onLocationChanged?.invoke(location.latitude, location.longitude, location.accuracy)
         println("[TrackingLocation] ✅ Callback invoked for: ${location.latitude}, ${location.longitude}")
@@ -298,8 +300,7 @@ class TrackingLocationManager(private val context: Context) {
                 updatedAt = java.time.Instant.now().toString()
             )
             
-            println("[TrackingLocation] 📊 Data to upsert: userId=$userId, " +
-                    "lat=${location.latitude}, lng=${location.longitude}, accuracy=${location.accuracy}, trackingEnabled=true")
+            println("[TrackingLocation] 📊 Data to upsert: userId=$userId, lat=${location.latitude}, lng=${location.longitude}, accuracy=${location.accuracy}, trackingEnabled=true")
             
             // UPSERT to Supabase (conflict on user_id = update)
             SupabaseClientManager.client.from("location_current")
