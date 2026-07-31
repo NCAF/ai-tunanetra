@@ -47,8 +47,22 @@ fun GuardianMapDetailScreen(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    
+
     val locationRepository = remember { LocationRepository() }
+
+    val mapView = remember {
+        MapView(context).apply {
+            setTileSource(TileSourceFactory.MAPNIK)
+            setMultiTouchControls(true)
+            controller.setZoom(15.0)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            mapView.onDetach()
+        }
+    }
     
     var userLocation by remember { mutableStateOf<UserLocation?>(null) }
     var isLoading by remember { mutableStateOf(true) }
@@ -56,7 +70,19 @@ fun GuardianMapDetailScreen(
 
     // Initialize OSMDroid
     LaunchedEffect(Unit) {
-        Configuration.getInstance().load(context, PreferenceManager.getDefaultSharedPreferences(context))
+        val config = Configuration.getInstance()
+
+        config.load(
+            context,
+            PreferenceManager.getDefaultSharedPreferences(context)
+        )
+
+        // WAJIB agar tidak diblokir OSM
+        config.userAgentValue = context.packageName
+
+        // Cache tile
+        config.tileDownloadThreads = 2
+        config.tileFileSystemCacheMaxBytes = 100L * 1024L * 1024L //100 MB
     }
 
     // Fetch location on first load
@@ -67,7 +93,8 @@ fun GuardianMapDetailScreen(
                 val result = locationRepository.getUsersLocationsOnce(listOf(userId))
                 if (result.isNotEmpty()) {
                     userLocation = result.first()
-                    println("[MapDetailScreen] ✅ Loaded location for $userId: ${result.first().latitude}, ${result.first().longitude}")
+                    println("[MapDetailScreen] " +
+                            "✅ Loaded location for $userId: ${result.first().latitude}, ${result.first().longitude}")
                 } else {
                     errorMessage = "Lokasi user tidak ditemukan"
                     println("[MapDetailScreen] ❌ No location found for $userId")
@@ -84,7 +111,7 @@ fun GuardianMapDetailScreen(
     // Polling setiap 5 detik untuk update lokasi
     LaunchedEffect(userId) {
         while (true) {
-            delay(5000) // 5 seconds
+            delay(15000) // 5 seconds
             try {
                 val result = locationRepository.getUsersLocationsOnce(listOf(userId))
                 if (result.isNotEmpty()) {
@@ -162,54 +189,39 @@ fun GuardianMapDetailScreen(
                     }
                 }
                 userLocation != null -> {
-                    // MAP VIEW
+
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),
-                        factory = { ctx ->
-                            MapView(ctx).apply {
-                                setTileSource(TileSourceFactory.MAPNIK)
-                                setMultiTouchControls(true)
-                                controller.setZoom(15.0)
-
-                                val geoPoint = GeoPoint(
-                                    userLocation!!.latitude,
-                                    userLocation!!.longitude
-                                )
-                                controller.setCenter(geoPoint)
-
-                                // Add marker for user location
-                                val marker = Marker(this).apply {
-                                    position = geoPoint
-                                    title = userName
-                                    snippet = "Akurasi: ${String.format("%.1f", userLocation!!.accuracy)}m\n${if (userLocation!!.timestamp != null) try { val isoFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSSSSZ", Locale.getDefault()); SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(isoFormat.parse(userLocation!!.timestamp!!)) } catch (e: Exception) { "Unknown" } else "Unknown"}"
-                                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                                }
-                                overlays.add(marker)
-                            }
+                        factory = {
+                            mapView
                         },
-                        update = { mapView ->
-                            // Update marker position when location changes
-                            if (userLocation != null) {
+                        update = { map ->
+
+                            userLocation?.let {
+
                                 val geoPoint = GeoPoint(
-                                    userLocation!!.latitude,
-                                    userLocation!!.longitude
+                                    it.latitude,
+                                    it.longitude
                                 )
 
-                                // Remove old markers
-                                mapView.overlays.removeAll { it is Marker }
+                                map.controller.setCenter(geoPoint)
 
-                                // Add new marker
-                                val marker = Marker(mapView).apply {
+                                map.overlays.removeAll { overlay ->
+                                    overlay is Marker
+                                }
+
+                                val marker = Marker(map).apply {
                                     position = geoPoint
                                     title = userName
-                                    snippet = "Akurasi: ${String.format("%.1f", userLocation!!.accuracy)}m\n${if (userLocation!!.timestamp != null) try { val isoFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSSSSZ", Locale.getDefault()); SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(isoFormat.parse(userLocation!!.timestamp!!)) } catch (e: Exception) { "Unknown" } else "Unknown"}"
-                                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                                    snippet = "Akurasi ${String.format("%.1f", it.accuracy)} m"
+                                    setAnchor(
+                                        Marker.ANCHOR_CENTER,
+                                        Marker.ANCHOR_BOTTOM
+                                    )
                                 }
-                                mapView.overlays.add(marker)
 
-                                // Animate to new location
-                                mapView.controller.animateTo(geoPoint)
-                                mapView.invalidate()
+                                map.overlays.add(marker)
+                                map.invalidate()
                             }
                         }
                     )

@@ -274,8 +274,8 @@ class HoleDetectorHelper(
         
         println("[Distance] Calculated: ${distance}m (raw), clamped: ${distance.coerceIn(0.5f, 50f)}m")
         
-        // Clamp jarak ke range realistis (0.5m - 50m)
-        return distance.coerceIn(0.5f, 50f)
+        // Clamp jarak ke range realistis (0.5m - 10m)
+        return distance.coerceIn(0.5f, 10f)
     }
     
     fun close() {
